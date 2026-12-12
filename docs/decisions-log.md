@@ -398,3 +398,16 @@ A separate agent reviewed the changes made on 2026-11-06, with reproductions and
   later number as the keyword's own would lose `12345678909 é meu CPF e 98765432100 é o da minha mãe`. A letter after a
   backslash is read as an escape in `DOMAIN\rafael@empresa.example.com`, so a token holds `afael@…`; the text round
   trips. Host names shaped like a formatted CNPJ stay detected, since detection is case-insensitive by decision.
+
+## 2026-12-12 — Session 3: public wording
+
+### D-035 Public documents describe the library only
+
+- ADR-0001 and the roadmap no longer mention commercial or managed components. Decision 3 of ADR-0001 (the core is
+  not relicensed and detection quality is never paywalled) is unchanged; plans beyond the library are not part of
+  the public documents.
+- The README no longer calls the tokens "streaming-safe", which could be read as redacting streamed requests. What
+  exists is restoration of tokens in streamed model output (`RestoreWriter`); streamed request redaction is a v0.2
+  item.
+- `SECURITY.md` points only to GitHub's private vulnerability reporting, which is enabled on the repository. The
+  contact page stays in the code of conduct, the issue chooser and the README's support line.

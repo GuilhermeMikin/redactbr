@@ -5,8 +5,7 @@
 
 ## Context
 
-RedactBR is meant to be adopted inside companies that review licenses before adding a dependency, and it may
-later have commercial components around it. Contributors
+RedactBR is meant to be adopted inside companies that review licenses before adding a dependency. Contributors
 need a simple way to certify their contributions, and adopters need to trust that the core will not be
 taken away.
 
@@ -24,9 +23,7 @@ taken away.
    rights to relicense their work.
 3. **The open-source core will not be relicensed into a closed-source license.** Everything related to
    detection, redaction, tokenization, the CLI, integrations, a self-hosted sidecar, middleware and basic
-   gateway support stays open source. **Detection quality must never be paywalled.** If commercial
-   components exist one day, they are built around the core, not by moving the core or its detectors
-   behind a license change.
+   gateway support stays open source. **Detection quality must never be paywalled.**
 
 ## Consequences
 

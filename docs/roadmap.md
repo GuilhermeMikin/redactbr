@@ -69,5 +69,3 @@ Recorded only so they are not forgotten:
 - Pluggable NER for names and addresses.
 - Latin American identifiers: RUT (Chile), CUIT (Argentina), CURP/RFC (Mexico).
 - Persistent token vault for sessions that outlive a process.
-- Managed enterprise components around the open-source core (ADR-0001: the core and detection quality stay
-  open source).

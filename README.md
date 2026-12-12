@@ -82,7 +82,7 @@ Runnable programs, none of which needs an API key or a network:
 - **In-process, standard library only.** An external PII API adds latency, an operational dependency and
   another system that receives the data you are trying to protect. Those can be the right trade-offs; RedactBR
   gives Go services the option not to make them, with no module dependencies.
-- **Reversible, streaming-safe tokens.** Models can refer to "the customer's CPF" while the user still gets the
+- **Reversible tokens, restored in streamed responses.** Models can refer to "the customer's CPF" while the user still gets the
   real value back. Tokens use 50 random bits from `crypto/rand`, only tokens the session issued are restored,
   and `RestoreWriter` restores tokens split across chunks while holding back at most 17 bytes.
 - **Safe by default.** It fails closed and never prints values in errors or diagnostics

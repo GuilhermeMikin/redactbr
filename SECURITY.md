@@ -7,8 +7,6 @@ security bug even when nothing crashes.
 
 Please **do not open a public issue** for security problems. Report them privately through GitHub:
 [Security → Report a vulnerability](https://github.com/GuilhermeMikin/redactbr/security/advisories/new).
-If that form is not available, contact the maintainer through [mikin.ai/contact](https://mikin.ai/contact)
-and ask for a private channel, without sharing details publicly.
 
 Please include the commit you tested, the Go version, a minimal reproduction and the impact you expect.
 **Use generated values, never real personal data**, in reports, reproductions and test cases (the test
