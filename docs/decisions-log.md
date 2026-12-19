@@ -411,3 +411,19 @@ A separate agent reviewed the changes made on 2026-11-06, with reproductions and
   item.
 - `SECURITY.md` points only to GitHub's private vulnerability reporting, which is enabled on the repository. The
   contact page stays in the code of conduct, the issue chooser and the README's support line.
+
+## 2026-12-19 — Session 4: token fidelity
+
+### D-036 Token grammar frozen after measuring real models
+
+- The owner authorized live runs of `internal/tokenfidelity` on 2026-12-19, with his own provider keys. Results and
+  settings are in [token-fidelity.md](token-fidelity.md#results); the raw outputs (about 0.8 MB, generated values
+  only) are not committed.
+- First run, Haiku 5.5 and Sonnet 5.5: Sonnet reached 96.3% in the `instruction` variant of the `ordinary` group,
+  under the 99% rule, only because it left two emails out of `many_values`, whose prompt asked for documents. The
+  owner chose to fix the prompt and run again rather than read the rule loosely. The rule was not changed.
+- Second run, Claude Haiku 5.5, Sonnet 5.5 and Opus 5.5, GPT-6 Luna and GPT-6.2 Sol: 100% for every model, no
+  `raw_value`, no `stream_diff`. The rule is met and the grammar in spec §12.1 is frozen; changing it is now a
+  breaking change.
+- Without the instruction, tokens broke in the `html` and `all_caps` stress scenarios and Haiku left personal data out
+  of a confirmation, saying it would not repeat it. The README now recommends the instruction and shows its text.

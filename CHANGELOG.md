@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The token format `<ENTITY_id>` is frozen. Five models from two providers restored every token of the token
+  fidelity scenarios when the system prompt told them to copy placeholders exactly
+  ([results](docs/token-fidelity.md#results)).
+- The README now recommends that system instruction, shows its text and says what happened without it.
+- The `many_values` scenario of the token fidelity harness asks for every item; its earlier wording let a model
+  leave the emails out on purpose.
+
 ## [0.0.1] - 2026-11-17
 
 First public preview. The API and the token format may still change before `v0.1.0`, which waits on

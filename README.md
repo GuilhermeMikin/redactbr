@@ -174,8 +174,14 @@ user ◄──RestoreWriter (chunk by chunk)── streamed answer ◄┘
   (Go's `encoding/json` does by default), which hides the token.
 - A model may mangle a token (change its case, drop a character). Mangled tokens are left as they are, so the
   user sees the broken token. A change would give a wrong value only by producing another token of the session,
-  which 50 random bits make negligible. Consider telling the model, in the system prompt, to copy placeholders
-  such as `<CPF_k7q2xm9pb3>` exactly.
+  which 50 random bits make negligible.
+- **Tell the model to copy tokens exactly**, in the system prompt. With the text below, five models from two
+  providers restored every token in the [token fidelity](docs/token-fidelity.md#results) scenarios; without it,
+  models escaped tokens in HTML and upper-cased them in all-caps text:
+
+  ```text
+  The text contains placeholders for personal data, such as <CPF_k7q2xm9pb3>. Treat them as opaque values: whenever you refer to that data, copy the placeholder exactly, character by character, including the angle brackets. Do not change, translate, escape or explain placeholders.
+  ```
 
 ## Security model
 
@@ -228,7 +234,9 @@ RedactBR can support LGPD data-minimization measures; using it does not make a s
 - **Input:** must be whole strings. Redacting a stream of input, and JSON-aware redaction, are planned.
 - **Sessions:** live in the memory of one process. They do not survive a restart or move between replicas, and a
   new session does not restore the tokens of an old one.
-- **Token fidelity:** how faithfully real models copy tokens has not been measured yet; [a harness is ready](docs/token-fidelity.md).
+- **Token fidelity:** measured on five models from two providers on 2026-12-19
+  ([results](docs/token-fidelity.md#results)). Results age with model versions, and a model may still drop or
+  change a token, mainly without the system instruction above.
 - **CPF rule source:** the CPF check-digit rule is the one the Receita Federal documents in its e-Financeira
   manual and has written in a routine that its public CPF page loads. Those are official technical sources; a
   normative definition is still pending (see the spec).
@@ -277,8 +285,8 @@ Numbers depend on the machine; run them on yours.
 ## Roadmap
 
 - **v0.1:** in progress. `v0.0.1` ships CPF, CNPJ (numeric and alphanumeric), email, typed replacement,
-  sessions, streaming restoration and a `log/slog` handler. `v0.1.0` waits on measuring token fidelity with
-  real models and freezing the token format.
+  sessions, streaming restoration and a `log/slog` handler. The token format is frozen; `v0.1.0` waits on a
+  final review of the API, README and security model.
 - **v0.2:** more Brazilian identifiers, payment cards, ambiguity resolution, JSON and tool-call arguments.
 - **v0.3:** CLI, `net/http` and gRPC middleware, OpenAI-compatible, Anthropic and MCP integrations, a sidecar.
 

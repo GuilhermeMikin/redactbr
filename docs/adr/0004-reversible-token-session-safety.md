@@ -1,8 +1,8 @@
 # ADR-0004: Reversible token session safety
 
-- **Status:** accepted; the token format is provisional until token fidelity is measured
-  ([docs/token-fidelity.md](../token-fidelity.md))
-- **Date:** 2026-10-30; amended 2026-11-06 (accidents and adversaries stated apart)
+- **Status:** accepted; the token format was frozen on 2026-12-19, after token fidelity was measured
+  ([docs/token-fidelity.md](../token-fidelity.md#results), decisions log D-036)
+- **Date:** 2026-10-30; amended 2026-11-06 (accidents and adversaries stated apart) and 2026-12-19 (format frozen)
 
 ## Context
 
