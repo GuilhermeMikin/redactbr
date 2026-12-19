@@ -36,8 +36,9 @@
 //
 // # Reversible sessions
 //
-// A Session replaces values with tokens meant to be copied by an LLM, and restores them in its answer. Whether
-// real models copy them faithfully has not been measured yet, and the token format may change before v0.1.0.
+// A Session replaces values with tokens meant to be copied by an LLM, and restores them in its answer. The token
+// format is frozen: when the system prompt told them to copy placeholders exactly, the five models measured on
+// 2026-12-19 restored every token (see docs/token-fidelity.md and the README for the instruction).
 //
 //	session := r.NewSession()
 //	prompt, err := session.Redact("My CPF is 123.456.789-09")
