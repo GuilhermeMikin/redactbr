@@ -24,6 +24,7 @@ answer that arrives in chunks. The core uses only the Go standard library.
 - [Limitations](#limitations)
 - [Technical decisions](#technical-decisions)
 - [Tests and benchmarks](#tests-and-benchmarks)
+- [Compatibility](#compatibility)
 - [Roadmap](#roadmap)
 - [Contributing and security](#contributing-and-security)
 - [License](#license)
@@ -124,6 +125,9 @@ digits, and LLM and agent traffic is full of order numbers, ids and timestamps. 
 | `id=12345678909 cpf=98765432100` | `id=12345678909 cpf=<CPF>` | `cpf=` labels what follows it, not the `id` |
 | `order 12345678909 shipped` | unchanged | no context |
 
+Only the words `CPF` and `CNPJ` are keywords, each for its own entity. Generic labels such as `Documento:`,
+`doc=` or `tax_id=` are not, so `Balanced` keeps a bare value under them.
+
 `Strict` redacts every value with valid check digits, formatted or not, and accepts the false positives that
 come with it:
 
@@ -188,9 +192,10 @@ user ◄──RestoreWriter (chunk by chunk)── streamed answer ◄┘
 RedactBR is a data-minimization control for well-intentioned applications. It helps against accidental
 disclosure of personal data to LLM providers, logs and other third parties, and it lets answers reuse
 tokenized values. It does **not** protect against a user who wants to leak data (spacing digits, writing
-numbers in words, invisible characters), data in images or PDFs, names and addresses (no NER), prompt
-injection in general, or a compromised process. The full threat model is in the
-[specification](docs/spec/v0.1.md#16-threat-model).
+numbers in words, invisible characters), names and addresses (no NER), prompt injection in general, or a
+compromised process. It reads text only: for images, scanned PDFs and audio, extract the text first (OCR,
+transcription) and redact that, knowing that a misread digit or a lost separator can hide a value. The full
+threat model is in the [specification](docs/spec/v0.1.md#16-threat-model).
 
 Guarantees you can rely on (covered by tests, fuzzing or both, except the linear scan, which benchmarks track):
 
@@ -281,6 +286,20 @@ A sample of the benchmarks, measured with Go 1.26.0 on an AMD Ryzen 7 4800H (lin
 | `RestoreStreaming` | 10 KB answer written in 16-byte chunks | 46.5 µs | 219 MB/s | 6 |
 
 Numbers depend on the machine; run them on yours.
+
+## Compatibility
+
+The project follows [Semantic Versioning](https://semver.org/). From `v0.1.0` on:
+
+- **Tokens:** the format `<ENTITY_id>` is stable in every version ([spec §12.1](docs/spec/v0.1.md#121-token-grammar)).
+  New entities get new labels of 1 to 5 uppercase letters.
+- **Patch releases** (`v0.1.x`) keep the API. They fix bugs, detection bugs included, so after an upgrade a value
+  that was missed may be redacted, and a false positive may no longer be.
+- **New entities and new detection rules** come in minor releases (`v0.2.0`, …) and are on by default. Pass
+  `WithEntities` to keep the set of entities fixed.
+- **Until `v1.0.0`**, a minor release may also change the API. The [changelog](CHANGELOG.md) lists each change and
+  how to migrate.
+- **Go:** the two latest Go releases, the ones CI tests.
 
 ## Roadmap
 

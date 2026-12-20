@@ -19,7 +19,7 @@
 // either case) and D a digit; the second CNPJ form counts as unformatted when it has lowercase letters.
 // Every candidate must have valid check digits and must not touch a letter or digit on either side, and an
 // unformatted one must not continue a decimal number. Email addresses are recognized by structure. The full contract, with
-// sources and limitations, is in docs/spec/v0.1.md.
+// sources and limitations, is in the [specification].
 //
 // # Policies
 //
@@ -38,7 +38,7 @@
 //
 // A Session replaces values with tokens meant to be copied by an LLM, and restores them in its answer. The token
 // format is frozen: when the system prompt told them to copy placeholders exactly, the five models measured on
-// 2026-12-19 restored every token (see docs/token-fidelity.md and the README for the instruction).
+// 2026-12-19 restored every token ([token fidelity results]; the instruction is under LLM pipelines below).
 //
 //	session := r.NewSession()
 //	prompt, err := session.Redact("My CPF is 123.456.789-09")
@@ -72,6 +72,22 @@
 //	}
 //	err := w.Close() // writes any held-back bytes
 //
+// # LLM pipelines
+//
+// Use one session per conversation and keep it for the whole conversation. Send everything the model will read
+// through Session.Redact, as whole strings: the user's messages, the conversation history and tool results.
+// Restore only what the reader of the answer may see, as the last step, and treat the result as model output that
+// now contains real data: a token inside a link or in tool-call arguments becomes the real value there. Give
+// RestoreWriter the decoded text deltas of the answer, not a raw SSE or JSON body, where framing can split a token
+// and JSON escaping can hide it.
+//
+// Tell the model to copy tokens exactly, in the system prompt. With this text, the five models measured restored
+// every token; without it, some escaped tokens in HTML or upper-cased them in all-caps text:
+//
+//	The text contains placeholders for personal data, such as <CPF_k7q2xm9pb3>. Treat them as opaque
+//	values: whenever you refer to that data, copy the placeholder exactly, character by character,
+//	including the angle brackets. Do not change, translate, escape or explain placeholders.
+//
 // # Logs
 //
 // Redactor.NewSlogHandler wraps a log/slog handler so that records are redacted before they are written:
@@ -88,4 +104,7 @@
 // Redactor cannot fail. Session.Redact can fail (for example with ErrSessionFull); it then returns an
 // empty string and an error, never the unredacted input. Matches carry offsets, never values, and no error
 // or panic message produced by this package contains detected data.
+//
+// [specification]: https://github.com/GuilhermeMikin/redactbr/blob/main/docs/spec/v0.1.md
+// [token fidelity results]: https://github.com/GuilhermeMikin/redactbr/blob/main/docs/token-fidelity.md#results
 package redactbr

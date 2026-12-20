@@ -91,8 +91,10 @@ func WithPolicy(p Policy) Option {
 	return func(c *config) { c.policy = p }
 }
 
-// WithEntities sets the entities to detect. The default is CPF, CNPJ and Email. Passing no entity is an
-// error: a redactor that detects nothing would silently pass all data through.
+// WithEntities sets the entities to detect. The default is every entity the package supports: CPF, CNPJ and
+// Email in this version. Entities added in later versions are detected by default too, so pass WithEntities to
+// keep the set fixed across upgrades. Passing no entity is an error: a redactor that detects nothing would
+// silently pass all data through.
 func WithEntities(entities ...Entity) Option {
 	return func(c *config) { c.entities = append([]Entity{}, entities...) }
 }

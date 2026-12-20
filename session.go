@@ -25,8 +25,8 @@ const maxTokenAttempts = 8
 // and only tokens the session issued are restored.
 //
 // A session is a trust scope: everything it has tokenized can be restored into any text passed to its
-// Restore methods, whoever wrote that text, so use one session per conversation or request, never one
-// shared across users. Random ids protect against collisions and guessing, not against someone who repeats
+// Restore methods, whoever wrote that text, so use one session per conversation, never one shared
+// across users. Random ids protect against collisions and guessing, not against someone who repeats
 // a token they saw; see docs/spec/v0.1.md.
 //
 // Use Redactor.NewSession to create a Session; the zero value is not usable. A Session lives in memory and

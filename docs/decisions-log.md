@@ -427,3 +427,24 @@ A separate agent reviewed the changes made on 2026-11-06, with reproductions and
   breaking change.
 - Without the instruction, tokens broke in the `html` and `all_caps` stress scenarios and Haiku left personal data out
   of a confirmation, saying it would not repeat it. The README now recommends the instruction and shows its text.
+- Labels are 1 to 5 uppercase ASCII letters, not a closed list of the three this version issues, so the identifiers
+  planned for v0.2 fit the frozen grammar and `RestoreWriter` holds back at most 17 bytes in every version. New labels
+  have to fit (`PHONE`, not `TELEFONE`). Settled on 2026-12-20, before the freeze was merged.
+
+## 2026-12-20 — Session 5: API review before v0.1.0
+
+### D-037 New entities are on by default
+
+- The default is every entity the package supports, in this version and in later ones; `WithEntities` pins the set.
+  `New` and the zero `Redactor` already worked that way, but the documentation of `WithEntities` named the three
+  entities of v0.1 as the default.
+- A data-minimization control should redact more after an upgrade, not less. Callers who need the same output across
+  upgrades pin the set.
+
+### D-038 Compatibility promise from v0.1.0
+
+- The README's Compatibility section: the token format is stable in every version; patch releases keep the API and
+  may change detection to fix bugs; new entities and detection rules come in minor releases, on by default; before
+  `v1.0.0` a minor release may change the API, and the changelog says how to migrate; the two latest Go releases are
+  supported.
+- Whoever puts a pre-1.0 library in a pipeline that handles personal data needs to know what an upgrade can change.
