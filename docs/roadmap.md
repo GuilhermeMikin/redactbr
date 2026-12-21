@@ -24,13 +24,13 @@ Goal: a small, usable, safe library that is convincing on its own.
 | `mask` and keyed (HMAC) replacement strategies | not planned for v0.1: would widen the API before there is demand |
 | Review of the API, README and security model before the first public release | done on 2026-12-20 (decisions log D-037 to D-042) |
 
-Remaining before tagging `v0.1.0` (a separate decision): the pre-alpha wording in the README and `SECURITY.md`.
-The benchmarks were measured again on an idle machine on 2026-12-21. Token fidelity was measured and the token
-grammar frozen on 2026-12-19 ([results](token-fidelity.md#results)). The API review of 2026-12-20 settled the
-default entity set and the compatibility promise (decisions log D-037 and D-038), sessions that tokenize the
-values they already know (D-039), the name of the session capacity option (D-040), the package of the `slog`
-handler (D-041) and the spec's open questions (D-042); the normative source of the CPF check digits stays a
-documented limitation.
+Remaining before tagging `v0.1.0` (a separate decision): the pre-alpha wording in the README, `SECURITY.md`,
+the spec and `CLAUDE.md`. The benchmarks were measured again on an idle machine on 2026-12-21. Token fidelity
+was measured and the token grammar frozen on 2026-12-19 ([results](token-fidelity.md#results)). The API review
+of 2026-12-20 settled the default entity set and the compatibility promise (decisions log D-037 and D-038),
+sessions that tokenize the values they already know (D-039), the name of the session capacity option (D-040),
+the package of the `slog` handler (D-041) and the spec's open questions (D-042); the normative source of the
+CPF check digits stays a documented limitation.
 
 ## v0.2 — Deeper Brazil coverage and structured data (planned)
 

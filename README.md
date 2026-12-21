@@ -89,7 +89,7 @@ Runnable programs, none of which needs an API key or a network:
 - **Safe by default.** It fails closed and never prints values in errors or diagnostics
   ([security model](#security-model)).
 - **Tested hard, cheap on clean text.** 99% statement coverage in the main package, 8 fuzz targets, a
-  regexp-based oracle, the race detector and govulncheck in CI. About 650 MB/s with zero allocations on 10 KB
+  regexp-based oracle, the race detector and govulncheck in CI. About 640 MB/s with zero allocations on 10 KB
   of text without personal data ([benchmarks](#tests-and-benchmarks)).
 
 Several projects already cover parts of this, in Go and other languages; see [prior art](docs/prior-art.md).
@@ -284,15 +284,15 @@ ten runs:
 
 | Benchmark | Input | Time/op | Throughput | Allocs/op |
 |---|---|---|---|---|
-| `RedactNoPII10KB` | 10 KB without personal data | 15.9 µs | 646 MB/s | 0 |
-| `Mixed10KB` | 10 KB, half the lines with a CPF, a CNPJ and an email | 59.6 µs | 173 MB/s | 15 |
-| `RedactCPF` | one formatted CPF in a short sentence | 303 ns | 122 MB/s | 2 |
-| `Tokenize` | 1 KB mixed text, new session | 10.5 µs | 99 MB/s | 44 |
-| `RestoreStreaming` | 10 KB answer written in 16-byte chunks | 42.3 µs | 241 MB/s | 6 |
+| `RedactNoPII10KB` | 10 KB without personal data | 16.1 µs | 638 MB/s | 0 |
+| `Mixed10KB` | 10 KB, half the lines with a CPF, a CNPJ and an email | 60.6 µs | 170 MB/s | 15 |
+| `RedactCPF` | one formatted CPF in a short sentence | 313 ns | 118 MB/s | 2 |
+| `Tokenize` | 1 KB mixed text, new session | 10.7 µs | 97 MB/s | 44 |
+| `RestoreStreaming` | 10 KB answer written in 16-byte chunks | 43.0 µs | 237 MB/s | 6 |
 
 `-cpu=1` keeps the garbage collector on the same thread as the code, so its cost is included and runs repeat
-closely. Without the flag, the benchmarks that allocate are slower and vary more: on this machine, with 16
-threads, `Mixed10KB` took 140 µs. Numbers depend on the machine; run them on yours.
+closely. Without the flag, most benchmarks that allocate are slower and vary more: on this machine, with 16
+threads, `Mixed10KB` took 136 µs. Numbers depend on the machine; run them on yours.
 
 ## Compatibility
 
@@ -311,8 +311,8 @@ The project follows [Semantic Versioning](https://semver.org/). From `v0.1.0` on
 ## Roadmap
 
 - **v0.1:** in progress. `v0.0.1` ships CPF, CNPJ (numeric and alphanumeric), email, typed replacement,
-  sessions, streaming restoration and a `log/slog` handler. The token format is frozen; `v0.1.0` waits on a
-  final review of the API, README and security model.
+  sessions, streaming restoration and a `log/slog` handler. The token format is frozen and the API review is
+  done; `v0.1.0` comes next.
 - **v0.2:** more Brazilian identifiers, payment cards, ambiguity resolution, JSON and tool-call arguments.
 - **v0.3:** CLI, `net/http` and gRPC middleware, OpenAI-compatible, Anthropic and MCP integrations, a sidecar.
 
