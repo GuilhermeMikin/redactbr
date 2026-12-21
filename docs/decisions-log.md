@@ -455,9 +455,13 @@ A separate agent reviewed the changes made on 2026-11-06, with reproductions and
   session leaked unformatted CPF and CNPJ values under Balanced. The model's sentence (`Pronto, 12345678909
   vinculado`) has no keyword, and the policy ignored that the session had tokenized the value.
 - Rule (spec §12.2): a valid unformatted candidate without context is tokenized when the session issued a token for
-  its normalized value, or when the same value has context elsewhere in the same text. The scan is unchanged; it
-  reports the candidates it kept beside the matches, and the session checks them under its write lock, so a call
-  sees one state of the session.
+  its normalized value, or when the same value has context elsewhere in the same text. The policy is unchanged; the
+  scan reports the candidates it kept beside the matches, and the session checks them under its write lock, so a
+  call sees one state of the session.
+- Two gaps found in review on 2026-12-21 and closed: for a session, a `.` right after a kept candidate separates two
+  values (`12345678909.AB12CD34EF5602` left the CNPJ in the clear), and a known value that an address overlaps only
+  in part follows spec §9 (`ab12cd34/ef56-02.ana@example.com` left `ab12cd34/`). A test and a fuzz target compare
+  sessions that know the values with Strict.
 - Not done: a known value gives no context to its neighbors (it is evidence about itself, not about the numbers next
   to it); `Redactor.Redact` does not apply the same-text rule, which would change the stateless policy, its oracle
   and the `slog` handler; sessions are not persisted (a vault is in the roadmap's future list). A new session given

@@ -238,15 +238,17 @@ func FuzzRestoreWriter(f *testing.F) {
 }
 
 // FuzzSessionRoundTrip checks the session invariants on arbitrary input: restoring the redacted text
-// gives back the input (with each value in the form first seen), another session restores nothing, and
-// token-like text from the input never becomes restorable. The random source cycles through four ids, so
-// issued ids collide with look-alikes in the input often and the reservation logic is exercised.
+// gives back the input (with each value in the form first seen), another session restores nothing,
+// token-like text from the input never becomes restorable, and a session that knows the values leaves
+// none of them in the clear. The random source cycles through four ids, so issued ids collide with
+// look-alikes in the input often and the reservation logic is exercised.
 func FuzzSessionRoundTrip(f *testing.F) {
 	for _, s := range []string{
 		"CPF 123.456.789-09 / cpf 12345678909 / ana@example.com / ANA@EXAMPLE.COM",
 		"<CPF_aaaaaaaaaa> and 123.456.789-09", "<CPF_bbbbbbbbbb> 987.654.321-00 <CPF_aaaaaaaaaa>",
 		"cnpj ab12cd34ef5602 AB.12C.D34/EF56-02", "<EMAIL_aaaaaaaaaa> ana@example.com",
 		"Pronto, 12345678909 vinculado. CPF do cliente: 12345678909", "CPF 123.456.789-09. Ok, 123456789-09 e 12345678909.",
+		"12345678909.AB12CD34EF5602", "ab12cd34/ef56-02.ana@example.com", "ana@example.abcdefgh/ijkl-80",
 	} {
 		f.Add(s)
 	}
@@ -264,8 +266,9 @@ func FuzzSessionRoundTrip(f *testing.F) {
 		var want strings.Builder
 		first := make(map[valueKey]string)
 		last := 0
-		ms, kept := r.findKept(in)
-		for _, m := range r.NewSession().withKnown(in, ms, kept) { // values with context elsewhere in the text too
+		ids, emails, kept := r.findKept(in)
+		ids = r.NewSession().withKnown(in, ids, kept) // values with context elsewhere in the text too
+		for _, m := range mergeMatches(in, ids, emails) {
 			v := in[m.Start:m.End]
 			k := valueKey{m.Entity, normalize(m.Entity, v)}
 			if _, ok := first[k]; !ok {
@@ -286,5 +289,6 @@ func FuzzSessionRoundTrip(f *testing.F) {
 				t.Fatal("token-like text from the input became restorable")
 			}
 		}
+		checkKnownValuesCovered(t, in)
 	})
 }

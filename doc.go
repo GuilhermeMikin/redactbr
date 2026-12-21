@@ -77,8 +77,9 @@
 // Use one session per conversation and keep it for the whole conversation. Send everything the model will read
 // through Session.Redact, as whole strings: the user's messages, the conversation history and tool results. A
 // session tokenizes the values it already tokenized even where they have no context, so restored history sent back
-// stays redacted; a new session does not know them, so use Strict for a session that receives history it did not
-// tokenize.
+// stays redacted, unless a value is glued to letters or digits or is part of a dotted number there ("1.12345678909").
+// A new session does not know those values, so use Strict for a session that receives history it did not tokenize.
+//
 // Restore only what the reader of the answer may see, as the last step, and treat the result as model output that
 // now contains real data: a token inside a link or in tool-call arguments becomes the real value there. Give
 // RestoreWriter the decoded text deltas of the answer, not a raw SSE or JSON body, where framing can split a token

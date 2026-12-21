@@ -693,4 +693,90 @@ func TestSessionKnownValueLimits(t *testing.T) {
 	if got, want := mustRedact(t, s, "12345678909, 98765432100"), tok+", 98765432100"; got != want {
 		t.Errorf("a known value gave context to its neighbor, or was not tokenized")
 	}
+
+	// The boundaries of spec §6 apply to known values too, and Strict has the same ones.
+	mustRedact(t, s, "CPF 98765432100")
+	strict := newTestRedactor(t, WithPolicy(Strict))
+	for _, text := range []string{"1.12345678909", "12345678909.98765432100", "1234567890998765432100", "CPF12345678909"} {
+		if mustRedact(t, s, text) != text || strict.Redact(text) != text {
+			t.Errorf("a glued value or part of a dotted number was redacted (%d bytes)", len(text))
+		}
+	}
+}
+
+// A known value next to another value, or partly covered by an address, leaves nothing of either in the clear.
+func TestSessionKnownValuesNextToOtherValues(t *testing.T) {
+	s := newTestRedactor(t).NewSession()
+	mustRedact(t, s, "CPFs 12345678909, 98765432100; CNPJs AB12CD34EF5602, abcdefgh/ijkl-80")
+	for _, tt := range []struct{ text, want string }{
+		{"Pronto, 12345678909.AB12CD34EF5602 ok", "Pronto, <CPF>.<CNPJ> ok"},
+		{"ab12cd34/ef56-02.ana@example.com", "<CNPJ>.<EMAIL>"},
+		{"ab12cd34/ef56-02@example.com", "<EMAIL>"},
+		{"ana@example.abcdefgh/ijkl-80 ok", "<EMAIL> ok"},
+		{"id 12345678909@example.com", "id <EMAIL>"},
+		// Two addresses and a formatted value merge into one address, which must not shrink again.
+		{"ab12cd34/ef56-02º.@K2.1C8.OUI/DM7B-23@b.co", "<CNPJ><EMAIL>"},
+		// A formatted value that starts inside a known one wins, as without a session.
+		{"id 123456789-09.ABC.DEF/0001-21", "id 123456789-<CNPJ>"},
+		// The keyword reaches back to a value the scan had already kept.
+		{"12345678909 e 98765432100 são meus CPFs", "<CPF> e <CPF> são meus CPFs"},
+	} {
+		got := mustRedact(t, s, tt.text)
+		for _, tok := range tokenLiterals(got) {
+			got = strings.ReplaceAll(got, tok, tok[:strings.IndexByte(tok, '_')]+">")
+		}
+		if got != tt.want {
+			t.Errorf("got %q, want %q", got, tt.want)
+		}
+	}
+}
+
+// checkKnownValuesCovered fails if a Balanced session that knows every CPF and CNPJ in text would leave in the clear
+// part of a value that Strict redacts.
+func checkKnownValuesCovered(t *testing.T, text string) {
+	t.Helper()
+	strict := newTestRedactor(t, WithPolicy(Strict))
+	want := strict.Find(text)
+	s := newTestRedactor(t).NewSession()
+	all, _ := strict.findEach(text, nil) // with the identifiers that an address takes in
+	for _, m := range all {
+		s.tokens[valueKey{m.Entity, normalize(m.Entity, text[m.Start:m.End])}] = "known"
+	}
+	ids, emails, kept := s.r.findKept(text)
+	ms := mergeMatches(text, s.withKnown(text, ids, kept), emails)
+	for i, m := range ms {
+		if m.End <= m.Start || i > 0 && m.Start < ms[i-1].End {
+			t.Fatalf("invalid or overlapping matches %v (input of %d bytes)", ms, len(text))
+		}
+	}
+	for _, w := range want {
+		end := w.Start
+		for _, m := range ms {
+			// A formatted value can start inside an unformatted one ("123456789-09.ABC.DEF/0001-21"). Only one of
+			// them can be redacted: Strict takes the first and Balanced the formatted one.
+			if m.Entity != Email && w.Start < m.Start && m.Start < w.End || m.Start <= end && end < m.End {
+				end = max(end, m.End)
+			}
+		}
+		if end < w.End {
+			t.Fatalf("known values: %v leaves part of %v in the clear (input of %d bytes)", ms, w, len(text))
+		}
+	}
+}
+
+func TestSessionLeavesNoKnownValue(t *testing.T) {
+	pieces := []string{
+		"12345678909", "123456789-09", "123.456.789-09", "98765432100", "11223344556613", "11223344/5566-13",
+		"11.223.344/5566-13", "AB12CD34EF5602", "ab12cd34/ef56-02", "AB12CD34/EF56-02", "AB.12C.D34/EF56-02",
+		"abcdefgh/ijkl-80", "ana@example.com", "@example.com", "ana@example.", "@", "ana", " ", " ", ".", ".", ".", ",",
+		"-", "/", "_", "1", "x", "é", "cpf ", "CNPJ: ", " são CPFs", " é o cnpj", "\n", `\n`, `\t`,
+	}
+	rng := rand.New(rand.NewPCG(41, 42))
+	for range 200000 {
+		var b strings.Builder
+		for range 1 + rng.IntN(6) {
+			b.WriteString(pieces[rng.IntN(len(pieces))])
+		}
+		checkKnownValuesCovered(t, b.String())
+	}
 }

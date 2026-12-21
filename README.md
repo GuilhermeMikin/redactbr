@@ -170,7 +170,9 @@ user ◄──RestoreWriter (chunk by chunk)── streamed answer ◄┘
   same token across turns, which keeps prompts stable.
 - Send **all** model-bound text through `Session.Redact`, including history and tool results, as whole strings.
   `Session.Redact` does not take a stream, so a value split across two calls is not detected. A session tokenizes
-  the values it already tokenized even where they have no keyword, so restored history sent back stays redacted.
+  the values it already tokenized even where they have no keyword, so restored history sent back stays redacted,
+  unless a value is glued to letters or digits or is part of a dotted number there
+  (`1.12345678909`, [spec §6](docs/spec/v0.1.md#6-boundaries)).
 - **Restore only what the reader of the answer may see.** A session restores everything it tokenized, so data the
   reader must not see belongs in `Redactor.Redact`, which is irreversible, and not in that session.
 - Handle errors by sending nothing: `Session.Redact` returns an empty string on error, never the input.
