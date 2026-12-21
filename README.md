@@ -89,7 +89,7 @@ Runnable programs, none of which needs an API key or a network:
 - **Safe by default.** It fails closed and never prints values in errors or diagnostics
   ([security model](#security-model)).
 - **Tested hard, cheap on clean text.** 99% statement coverage in the main package, 8 fuzz targets, a
-  regexp-based oracle, the race detector and govulncheck in CI. About 500 MB/s with zero allocations on 10 KB
+  regexp-based oracle, the race detector and govulncheck in CI. About 640 MB/s with zero allocations on 10 KB
   of text without personal data ([benchmarks](#tests-and-benchmarks)).
 
 Several projects already cover parts of this, in Go and other languages; see [prior art](docs/prior-art.md).
@@ -148,7 +148,7 @@ the [specification](docs/spec/v0.1.md).
 | `Session.Redact` / `Session.Restore` | Reversible tokens (`<CPF_k7q2xm9pb3>`) and their restoration |
 | `Session.RestoreWriter(w)` | Restores tokens split across writes in a model's answer, holding back at most 17 bytes |
 | `Redactor.NewSlogHandler(next)` | Redacts `log/slog` records |
-| `WithPolicy`, `WithEntities`, `WithMaxSessionValues` | Options for `New`: policy, entities and session capacity |
+| `WithPolicy`, `WithEntities`, `WithSessionCapacity` | Options for `New`: policy, entities and session capacity |
 
 - `RestoreWriter` is about **restoring output**: redaction takes whole strings, and redacting a stream of input
   is not implemented.
@@ -208,7 +208,7 @@ Guarantees you can rely on (covered by tests, fuzzing or both, except the linear
   other sessions, forged or modified tokens, and token-like text that reached the session as input before it issued
   that token are left verbatim.
 - **Bounded work.** Detection is a linear scan plus a sort of the matches; streaming restoration holds at most
-  17 bytes; sessions have a capacity (`WithMaxSessionValues`, default 10,000) and store copies of values, never
+  17 bytes; sessions have a capacity (`WithSessionCapacity`, default 10,000) and store copies of values, never
   the inputs they came from.
 - **No values in diagnostics.** Errors, `Match`, `Session` and `RestoreWriter` print entities, offsets and
   counts, never values.
@@ -276,20 +276,23 @@ make check                     # gofmt, vet, golangci-lint, tests, race, example
 go test ./...                  # unit, oracle and example tests; fuzz seeds run too
 go test -race ./...
 make fuzz FUZZTIME=30s         # every fuzz target, 30 s each
-go test -run='^$' -bench=. -benchmem ./...
+go test -run='^$' -bench=. -benchmem -cpu=1 ./...
 ```
 
-A sample of the benchmarks, measured with Go 1.26.0 on an AMD Ryzen 7 4800H (linux/amd64), median of three runs:
+A sample of the benchmarks, measured with `-cpu=1` and Go 1.26.0 on an AMD Ryzen 7 4800H (linux/amd64), median of
+ten runs:
 
 | Benchmark | Input | Time/op | Throughput | Allocs/op |
 |---|---|---|---|---|
-| `RedactNoPII10KB` | 10 KB without personal data | 19.6 µs | 526 MB/s | 0 |
-| `Mixed10KB` | 10 KB, half the lines with a CPF, a CNPJ and an email | 89 µs | 115 MB/s | 15 |
-| `RedactCPF` | one formatted CPF in a short sentence | 515 ns | 72 MB/s | 2 |
-| `Tokenize` | 1 KB mixed text, new session | 17 µs | 61 MB/s | 44 |
-| `RestoreStreaming` | 10 KB answer written in 16-byte chunks | 46.5 µs | 219 MB/s | 6 |
+| `RedactNoPII10KB` | 10 KB without personal data | 16.1 µs | 638 MB/s | 0 |
+| `Mixed10KB` | 10 KB, half the lines with a CPF, a CNPJ and an email | 60.6 µs | 170 MB/s | 15 |
+| `RedactCPF` | one formatted CPF in a short sentence | 313 ns | 118 MB/s | 2 |
+| `Tokenize` | 1 KB mixed text, new session | 10.7 µs | 97 MB/s | 44 |
+| `RestoreStreaming` | 10 KB answer written in 16-byte chunks | 43.0 µs | 237 MB/s | 6 |
 
-Numbers depend on the machine; run them on yours.
+`-cpu=1` keeps the garbage collector on the same thread as the code, so its cost is included and runs repeat
+closely. Without the flag, most benchmarks that allocate are slower and vary more: on this machine, with 16
+threads, `Mixed10KB` took 136 µs. Numbers depend on the machine; run them on yours.
 
 ## Compatibility
 
@@ -308,8 +311,8 @@ The project follows [Semantic Versioning](https://semver.org/). From `v0.1.0` on
 ## Roadmap
 
 - **v0.1:** in progress. `v0.0.1` ships CPF, CNPJ (numeric and alphanumeric), email, typed replacement,
-  sessions, streaming restoration and a `log/slog` handler. The token format is frozen; `v0.1.0` waits on a
-  final review of the API, README and security model.
+  sessions, streaming restoration and a `log/slog` handler. The token format is frozen and the API review is
+  done; `v0.1.0` comes next.
 - **v0.2:** more Brazilian identifiers, payment cards, ambiguity resolution, JSON and tool-call arguments.
 - **v0.3:** CLI, `net/http` and gRPC middleware, OpenAI-compatible, Anthropic and MCP integrations, a sidecar.
 

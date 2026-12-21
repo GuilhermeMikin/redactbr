@@ -22,15 +22,15 @@ Goal: a small, usable, safe library that is convincing on its own.
 | Harness for token fidelity with real models | done; five models measured on 2026-12-19, token grammar frozen (decisions log D-036) |
 | `slog.Handler` that redacts log records | done (decisions log D-030) |
 | `mask` and keyed (HMAC) replacement strategies | not planned for v0.1: would widen the API before there is demand |
-| Review of the API, README and security model before the first public release | pending |
+| Review of the API, README and security model before the first public release | done on 2026-12-20 (decisions log D-037 to D-042) |
 
-Remaining before tagging `v0.1.0` (a separate decision), from the API review of 2026-12-20: a decision on
-where the `slog` handler lives and on the name of the session capacity option, a decision on the open questions in
-the spec (including a normative definition of the CPF check digits, spec §3.1, if one can be read), and benchmarks
-measured again on an idle machine. Token fidelity was measured and the token grammar frozen on 2026-12-19
-([results](token-fidelity.md#results)); the default entity set and the compatibility promise were settled on
-2026-12-20 (decisions log D-037 and D-038), and sessions now tokenize the values they already know, so restored
-history sent back stays redacted (D-039).
+Remaining before tagging `v0.1.0` (a separate decision): the pre-alpha wording in the README, `SECURITY.md`,
+the spec and `CLAUDE.md`. The benchmarks were measured again on an idle machine on 2026-12-21. Token fidelity
+was measured and the token grammar frozen on 2026-12-19 ([results](token-fidelity.md#results)). The API review
+of 2026-12-20 settled the default entity set and the compatibility promise (decisions log D-037 and D-038),
+sessions that tokenize the values they already know (D-039), the name of the session capacity option (D-040),
+the package of the `slog` handler (D-041) and the spec's open questions (D-042); the normative source of the
+CPF check digits stays a documented limitation.
 
 ## v0.2 — Deeper Brazil coverage and structured data (planned)
 
@@ -49,6 +49,9 @@ the spec's entity table and a decision on its formatted/unformatted policy.
 - **Structured data:** JSON-aware redaction (values, not keys), tool-call arguments in LLM requests,
   streaming request redaction.
 - **Normalization (opt-in):** full-width digits, invisible characters inside values, spaced digits.
+- **More candidate shapes:** partially punctuated forms (`123.456789-09`) under Strict, and numbers that lost their
+  leading zeros, in text next to the entity's keyword (spreadsheets produce them, and each lost zero makes more
+  numbers candidates). Deferred from the spec's open questions (decisions log D-042).
 - **Quality:** evaluate mutation testing on the validators and the scanner. Candidates seen on
   2026-10-30: [go-gremlins/gremlins](https://github.com/go-gremlins/gremlins) (Apache-2.0) and
   [avito-tech/go-mutesting](https://github.com/avito-tech/go-mutesting) (MIT). Not a CI gate.

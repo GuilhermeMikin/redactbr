@@ -131,8 +131,8 @@ received 324 tokens per variant in the `ordinary` group and 48 in the `stress` g
 
 In every row `raw_value`, `stream_diff`, `invented`, `wrong_token`, `failed`, `refused` and `truncated` are 0.
 
-- **With the system instruction, nothing broke.** Every model restored all 1,620 `ordinary` tokens and all 240
-  `stress` tokens; none was changed or missing. With 324 tokens per model and none lost, the 95% upper bound on
+- **With the system instruction, nothing broke.** Every model restored all of its tokens, 1,620
+  `ordinary` and 240 `stress` in total; none was changed or missing. With 324 tokens per model and none lost, the 95% upper bound on
   the failure rate is about 0.9% per model (the rule of three; tokens in one answer are correlated, so this is
   optimistic). The rule above is met, so `<ENTITY_id>` is frozen.
 - **Without it, the `ordinary` losses were omissions, not changed tokens.** In `confirm_pt`, Haiku left the CPF and

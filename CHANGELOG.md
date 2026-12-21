@@ -18,6 +18,9 @@ All notable changes to this project are documented here. The format follows
 - The README says what stays compatible from `v0.1.0` on, and the package documentation covers LLM pipelines,
   with the system instruction.
 - The README now recommends that system instruction, shows its text and says what happened without it.
+- `WithMaxSessionValues` and `DefaultMaxSessionValues` are renamed `WithSessionCapacity` and
+  `DefaultSessionCapacity`, since the capacity counts reserved token-like strings as well as values. Rename the
+  calls; there is no alias.
 - The `many_values` scenario of the token fidelity harness asks for every item; its earlier wording let a model
   leave the emails out on purpose.
 
