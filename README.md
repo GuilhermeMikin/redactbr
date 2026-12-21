@@ -89,7 +89,7 @@ Runnable programs, none of which needs an API key or a network:
 - **Safe by default.** It fails closed and never prints values in errors or diagnostics
   ([security model](#security-model)).
 - **Tested hard, cheap on clean text.** 99% statement coverage in the main package, 8 fuzz targets, a
-  regexp-based oracle, the race detector and govulncheck in CI. About 500 MB/s with zero allocations on 10 KB
+  regexp-based oracle, the race detector and govulncheck in CI. About 650 MB/s with zero allocations on 10 KB
   of text without personal data ([benchmarks](#tests-and-benchmarks)).
 
 Several projects already cover parts of this, in Go and other languages; see [prior art](docs/prior-art.md).
@@ -276,20 +276,23 @@ make check                     # gofmt, vet, golangci-lint, tests, race, example
 go test ./...                  # unit, oracle and example tests; fuzz seeds run too
 go test -race ./...
 make fuzz FUZZTIME=30s         # every fuzz target, 30 s each
-go test -run='^$' -bench=. -benchmem ./...
+go test -run='^$' -bench=. -benchmem -cpu=1 ./...
 ```
 
-A sample of the benchmarks, measured with Go 1.26.0 on an AMD Ryzen 7 4800H (linux/amd64), median of three runs:
+A sample of the benchmarks, measured with `-cpu=1` and Go 1.26.0 on an AMD Ryzen 7 4800H (linux/amd64), median of
+ten runs:
 
 | Benchmark | Input | Time/op | Throughput | Allocs/op |
 |---|---|---|---|---|
-| `RedactNoPII10KB` | 10 KB without personal data | 19.6 µs | 526 MB/s | 0 |
-| `Mixed10KB` | 10 KB, half the lines with a CPF, a CNPJ and an email | 89 µs | 115 MB/s | 15 |
-| `RedactCPF` | one formatted CPF in a short sentence | 515 ns | 72 MB/s | 2 |
-| `Tokenize` | 1 KB mixed text, new session | 17 µs | 61 MB/s | 44 |
-| `RestoreStreaming` | 10 KB answer written in 16-byte chunks | 46.5 µs | 219 MB/s | 6 |
+| `RedactNoPII10KB` | 10 KB without personal data | 15.9 µs | 646 MB/s | 0 |
+| `Mixed10KB` | 10 KB, half the lines with a CPF, a CNPJ and an email | 59.6 µs | 173 MB/s | 15 |
+| `RedactCPF` | one formatted CPF in a short sentence | 303 ns | 122 MB/s | 2 |
+| `Tokenize` | 1 KB mixed text, new session | 10.5 µs | 99 MB/s | 44 |
+| `RestoreStreaming` | 10 KB answer written in 16-byte chunks | 42.3 µs | 241 MB/s | 6 |
 
-Numbers depend on the machine; run them on yours.
+`-cpu=1` keeps the garbage collector on the same thread as the code, so its cost is included and runs repeat
+closely. Without the flag, the benchmarks that allocate are slower and vary more: on this machine, with 16
+threads, `Mixed10KB` took 140 µs. Numbers depend on the machine; run them on yours.
 
 ## Compatibility
 
