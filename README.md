@@ -10,8 +10,8 @@ RedactBR finds CPF, CNPJ (numeric and the new alphanumeric format) and email add
 process. It replaces them with a typed label, or with a session token that it can restore later, even in an LLM
 answer that arrives in chunks. The core uses only the Go standard library.
 
-> **Status: pre-alpha.** The API may change before `v0.1.0`; `v0.0.1` is a preview release. Requires Go 1.26
-> or newer (CI tests Go 1.26 and 1.27).
+> **Status:** `v0.1.0` is the first release with a [compatibility promise](#compatibility): the token format is
+> stable, and patch releases keep the API. Requires Go 1.26 or newer (CI tests Go 1.26 and 1.27).
 
 ## Contents
 
@@ -310,9 +310,8 @@ The project follows [Semantic Versioning](https://semver.org/). From `v0.1.0` on
 
 ## Roadmap
 
-- **v0.1:** in progress. `v0.0.1` ships CPF, CNPJ (numeric and alphanumeric), email, typed replacement,
-  sessions, streaming restoration and a `log/slog` handler. The token format is frozen and the API review is
-  done; `v0.1.0` comes next.
+- **v0.1:** released as `v0.1.0`: CPF, CNPJ (numeric and alphanumeric), email, typed replacement, sessions,
+  streaming restoration and a `log/slog` handler, with a frozen token format.
 - **v0.2:** more Brazilian identifiers, payment cards, ambiguity resolution, JSON and tool-call arguments.
 - **v0.3:** CLI, `net/http` and gRPC middleware, OpenAI-compatible, Anthropic and MCP integrations, a sidecar.
 

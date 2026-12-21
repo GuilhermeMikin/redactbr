@@ -9,8 +9,9 @@ the project's rules. Do not copy these rules into other files; link to this one.
 RedactBR is a Go library that redacts Brazilian PII (CPF, numeric and alphanumeric CNPJ) and email
 addresses in-process, for Go applications and LLM pipelines. It offers typed replacement (`<CPF>`),
 reversible per-session tokens (`<CPF_k7q2xm9pb3>`), streaming restoration of those tokens in model
-output, and a `log/slog` handler. The core uses the Go standard library only. The project is **pre-alpha**: the API may change before
-`v0.1.0`. The behavior contract is [docs/spec/v0.1.md](docs/spec/v0.1.md).
+output, and a `log/slog` handler. The core uses the Go standard library only. Since `v0.1.0`, changes follow
+the README's [Compatibility](README.md#compatibility) section: the token format never changes, and patch
+releases keep the API. The behavior contract is [docs/spec/v0.1.md](docs/spec/v0.1.md).
 
 ## Commands
 

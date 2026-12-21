@@ -18,7 +18,8 @@ wish.
 
 ## Supported versions
 
-The project is pre-alpha. Only the latest release (`v0.0.1`) and the `main` branch are supported.
+Only the latest release and the `main` branch are supported. The README's
+[Compatibility](README.md#compatibility) section says what a release may change.
 
 ## In scope
 
