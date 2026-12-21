@@ -246,6 +246,7 @@ func FuzzSessionRoundTrip(f *testing.F) {
 		"CPF 123.456.789-09 / cpf 12345678909 / ana@example.com / ANA@EXAMPLE.COM",
 		"<CPF_aaaaaaaaaa> and 123.456.789-09", "<CPF_bbbbbbbbbb> 987.654.321-00 <CPF_aaaaaaaaaa>",
 		"cnpj ab12cd34ef5602 AB.12C.D34/EF56-02", "<EMAIL_aaaaaaaaaa> ana@example.com",
+		"Pronto, 12345678909 vinculado. CPF do cliente: 12345678909", "CPF 123.456.789-09. Ok, 123456789-09 e 12345678909.",
 	} {
 		f.Add(s)
 	}
@@ -263,7 +264,8 @@ func FuzzSessionRoundTrip(f *testing.F) {
 		var want strings.Builder
 		first := make(map[valueKey]string)
 		last := 0
-		for _, m := range r.Find(in) {
+		ms, kept := r.findKept(in)
+		for _, m := range r.NewSession().withKnown(in, ms, kept) { // values with context elsewhere in the text too
 			v := in[m.Start:m.End]
 			k := valueKey{m.Entity, normalize(m.Entity, v)}
 			if _, ok := first[k]; !ok {

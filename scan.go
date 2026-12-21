@@ -24,12 +24,26 @@ const (
 // identifier candidates start only at token boundaries and are at most 18 bytes long, the domain scan after
 // each '@' is bounded, and a walk back over a local part stops at the previous '@'. Matches are sorted when needed.
 func (r *Redactor) find(s string) []Match {
+	return r.findAll(s, nil)
+}
+
+// findKept is find that also returns the candidates the Balanced policy kept for lack of context: unformatted CPF
+// and CNPJ values with valid check digits. They are sorted and overlap no match. A Session tokenizes those it
+// knows (spec §12.2).
+func (r *Redactor) findKept(s string) (ms, kept []Match) {
+	ms = r.findAll(s, &kept)
+	return ms, dropOverlapping(kept, ms)
+}
+
+// findAll returns the matches in s and, if kept is not nil, appends to it the candidates the policy kept, in order.
+// Some of those may have been redacted after all, by a keyword after a later value of their list.
+func (r *Redactor) findAll(s string, kept *[]Match) []Match {
 	var emails, ids []Match
 	if !r.noEmail {
 		emails = findEmails(s, nil)
 	}
 	if !r.noCPF || !r.noCNPJ {
-		ids = r.findIdentifiers(s, emails)
+		ids = r.findIdentifiers(s, emails, kept)
 	}
 	switch {
 	case len(emails) == 0:
@@ -40,9 +54,26 @@ func (r *Redactor) find(s string) []Match {
 	return resolveOverlaps(s, append(ids, emails...))
 }
 
+// dropOverlapping returns the matches of kept that overlap none of ms. Both are sorted, and ms has no overlaps.
+func dropOverlapping(kept, ms []Match) []Match {
+	out := kept[:0]
+	i := 0
+	for _, k := range kept {
+		for i < len(ms) && ms[i].End <= k.Start {
+			i++
+		}
+		if i < len(ms) && ms[i].Start < k.End {
+			continue
+		}
+		out = append(out, k)
+	}
+	return out
+}
+
 // findIdentifiers returns the CPF and CNPJ matches in s, sorted. emails are the email matches, sorted; a
-// '.' right after one of them, or after an identifier, separates values and is not a decimal point.
-func (r *Redactor) findIdentifiers(s string, emails []Match) []Match {
+// '.' right after one of them, or after an identifier, separates values and is not a decimal point. If kept is
+// not nil, the candidates the policy does not redact when it reaches them are appended to it.
+func (r *Redactor) findIdentifiers(s string, emails []Match, kept *[]Match) []Match {
 	var ms []Match
 	var balanced balancedScan
 	lastEnd, e := -1, 0
@@ -72,11 +103,16 @@ func (r *Redactor) findIdentifiers(s string, emails []Match) []Match {
 			if !ok && escaped && mayStartIdentifier(s, i+1, j) {
 				c, ok = r.candidateAt(s, i+1, false, emails)
 			}
-			if ok && (r.policy == Strict || balanced.redacts(s, c, &ms)) {
-				ms = append(ms, c.Match)
-				lastEnd = c.End
-				i = c.End
-				continue
+			if ok {
+				if r.policy == Strict || balanced.redacts(s, c, &ms) {
+					ms = append(ms, c.Match)
+					lastEnd = c.End
+					i = c.End
+					continue
+				}
+				if kept != nil {
+					*kept = append(*kept, c.Match)
+				}
 			}
 		}
 		// No candidate can start inside a run of letters and digits: its left neighbor would not be a

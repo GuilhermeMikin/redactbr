@@ -24,13 +24,13 @@ Goal: a small, usable, safe library that is convincing on its own.
 | `mask` and keyed (HMAC) replacement strategies | not planned for v0.1: would widen the API before there is demand |
 | Review of the API, README and security model before the first public release | pending |
 
-Remaining before tagging `v0.1.0` (a separate decision), from the API review of 2026-12-20: a session should
-redact unformatted values it already tokenized even without a keyword (restored history sent back), a decision on
+Remaining before tagging `v0.1.0` (a separate decision), from the API review of 2026-12-20: a decision on
 where the `slog` handler lives and on the name of the session capacity option, a decision on the open questions in
 the spec (including a normative definition of the CPF check digits, spec §3.1, if one can be read), and benchmarks
 measured again on an idle machine. Token fidelity was measured and the token grammar frozen on 2026-12-19
 ([results](token-fidelity.md#results)); the default entity set and the compatibility promise were settled on
-2026-12-20 (decisions log D-037 and D-038).
+2026-12-20 (decisions log D-037 and D-038), and sessions now tokenize the values they already know, so restored
+history sent back stays redacted (D-039).
 
 ## v0.2 — Deeper Brazil coverage and structured data (planned)
 

@@ -608,3 +608,89 @@ func TestParseToken(t *testing.T) {
 		t.Errorf("maxTokenLen = %d, want 18", maxTokenLen)
 	}
 }
+
+// Restored history sent back through the session: the model wrote the values without a keyword, so under Balanced
+// only the session's memory of them keeps them redacted (spec §12.2).
+func TestSessionRedactsKnownValuesWithoutContext(t *testing.T) {
+	r := newTestRedactor(t)
+	s := r.NewSession()
+	prompt := mustRedact(t, s, "Vincule o CPF 12345678909 ao CNPJ 11223344556613.")
+	toks := tokenLiterals(prompt)
+	if len(toks) != 2 {
+		t.Fatalf("got %d tokens in the prompt, want 2", len(toks))
+	}
+	history := s.Restore("Pronto, " + toks[0] + " vinculado a " + toks[1] + ".")
+	if history != "Pronto, 12345678909 vinculado a 11223344556613." {
+		t.Fatalf("Restore did not give back the values")
+	}
+	if got, want := mustRedact(t, s, history), "Pronto, "+toks[0]+" vinculado a "+toks[1]+"."; got != want {
+		t.Errorf("restored history sent back: values left in the clear or new tokens issued")
+	}
+
+	// A value first seen formatted, written later unformatted or partially formatted.
+	cpfTok := mustRedact(t, s, "CPF 987.654.321-00")[len("CPF "):]
+	for _, text := range []string{"ok, 98765432100.", "ok, 987654321-00."} {
+		if got, want := mustRedact(t, s, text), "ok, "+cpfTok+"."; got != want {
+			t.Errorf("a known CPF in another form was not tokenized (%d bytes of input)", len(text))
+		}
+	}
+	// The same for an alphanumeric CNPJ, in lowercase.
+	cnpjTok := mustRedact(t, s, "CNPJ AB.12C.D34/EF56-02")[len("CNPJ "):]
+	if got, want := mustRedact(t, s, "ok, ab12cd34ef5602 e ab12cd34/ef56-02."), "ok, "+cnpjTok+" e "+cnpjTok+"."; got != want {
+		t.Errorf("a known alphanumeric CNPJ in lowercase was not tokenized")
+	}
+
+	// A value the session never saw keeps the policy, and so does the stateless Redactor.
+	for _, text := range []string{"pedido 31415926590", "Pronto, 12345678909 vinculado."} {
+		var got string
+		if strings.HasPrefix(text, "pedido") {
+			got = mustRedact(t, s, text)
+		} else {
+			got = r.Redact(text)
+		}
+		if got != text {
+			t.Errorf("a value without context was redacted outside the session's memory (%d bytes)", len(text))
+		}
+	}
+}
+
+// Within one text, a value with context makes its other mentions known, before or after it.
+func TestSessionRedactsValuesKnownFromTheSameText(t *testing.T) {
+	for _, text := range []string{
+		"Pronto, 12345678909 vinculado. CPF do cliente: 12345678909.",
+		// Far enough apart that the second value is not in a list with the first.
+		"CPF do cliente: 12345678909. O pedido foi aprovado e enviado. Pronto, 12345678909 vinculado.",
+		"CPF do cliente: 123.456.789-09. O pedido foi aprovado e enviado. Pronto, 12345678909 vinculado.",
+	} {
+		s := newTestRedactor(t).NewSession()
+		out := mustRedact(t, s, text)
+		toks := tokenLiterals(out)
+		if len(toks) != 2 || toks[0] != toks[1] || strings.Contains(out, "12345678909") || strings.Contains(out, "123.456.789-09") {
+			t.Errorf("a value with context elsewhere in the text was left in the clear (%d bytes)", len(text))
+		}
+		if s.Restore(out) == out {
+			t.Errorf("the tokens were not restorable")
+		}
+	}
+}
+
+// The limits of that memory, pinned so that they are not mistaken for guarantees.
+func TestSessionKnownValueLimits(t *testing.T) {
+	r := newTestRedactor(t)
+	history := "Pronto, 12345678909 vinculado a 11223344556613."
+
+	// A new session does not know the values of old history; Strict redacts them anyway.
+	if got := mustRedact(t, r.NewSession(), history); got != history {
+		t.Errorf("a new session redacted values it never saw without context")
+	}
+	if got := mustRedact(t, newTestRedactor(t, WithPolicy(Strict)).NewSession(), history); len(tokenLiterals(got)) != 2 {
+		t.Errorf("Strict left values in the clear")
+	}
+
+	// A known value does not give context to the values around it.
+	s := r.NewSession()
+	tok := mustRedact(t, s, "CPF 12345678909")[len("CPF "):]
+	if got, want := mustRedact(t, s, "12345678909, 98765432100"), tok+", 98765432100"; got != want {
+		t.Errorf("a known value gave context to its neighbor, or was not tokenized")
+	}
+}
