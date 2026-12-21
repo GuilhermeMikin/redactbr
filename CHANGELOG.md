@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-21
+
+First release with a compatibility promise: from here on, upgrades follow the README's
+[Compatibility](README.md#compatibility) section.
+
 ### Changed
 
 - The token format `<ENTITY_id>` is frozen, with `ENTITY` defined as 1 to 5 uppercase letters so that later
@@ -89,5 +94,6 @@ Found during development and fixed before any release:
 - `RestoreWriter` treated a short write without an error from the underlying writer as a success, which lost
   text silently; it now returns `io.ErrShortWrite`.
 
-[Unreleased]: https://github.com/GuilhermeMikin/redactbr/compare/v0.0.1...HEAD
+[Unreleased]: https://github.com/GuilhermeMikin/redactbr/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/GuilhermeMikin/redactbr/compare/v0.0.1...v0.1.0
 [0.0.1]: https://github.com/GuilhermeMikin/redactbr/releases/tag/v0.0.1
