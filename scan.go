@@ -85,12 +85,13 @@ func dropOverlapping(kept, ms []Match) []Match {
 func (r *Redactor) findIdentifiers(s string, emails []Match, kept *[]Match) []Match {
 	var ms []Match
 	var balanced balancedScan
-	lastEnd, keptEnd, e := -1, -1, 0
+	// lastEnd is where the last identifier ends or, for a Session, the last kept candidate, which it may know.
+	lastEnd, e := -1, 0
 	followsMatch := func(pos int) bool {
 		for e < len(emails) && emails[e].End < pos {
 			e++
 		}
-		return pos == lastEnd || pos == keptEnd || (e < len(emails) && emails[e].End == pos)
+		return pos == lastEnd || (e < len(emails) && emails[e].End == pos)
 	}
 	for i := 0; i < len(s); {
 		if !isASCIIAlnum(s[i]) {
@@ -121,7 +122,7 @@ func (r *Redactor) findIdentifiers(s string, emails []Match, kept *[]Match) []Ma
 				}
 				if kept != nil {
 					*kept = append(*kept, c.Match)
-					keptEnd = c.End
+					lastEnd = c.End
 				}
 			}
 		}
