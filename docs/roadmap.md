@@ -19,14 +19,18 @@ Goal: a small, usable, safe library that is convincing on its own.
 | Reversible session tokenization (`<CPF_k7q2xm9pb3>`), reservation of look-alikes, capacity | done |
 | Streaming restoration (`RestoreWriter`, split tokens, bounded buffer) | done |
 | Unit, fuzz, race, differential (oracle) tests; benchmarks; runnable examples; CI | done |
-| Harness for token fidelity with real models | done; no real model measured yet, which needs the owner's authorization |
+| Harness for token fidelity with real models | done; five models measured on 2026-12-19, token grammar frozen (decisions log D-036) |
 | `slog.Handler` that redacts log records | done (decisions log D-030) |
 | `mask` and keyed (HMAC) replacement strategies | not planned for v0.1: would widen the API before there is demand |
 | Review of the API, README and security model before the first public release | pending |
 
-Remaining before tagging `v0.1.0` (a separate decision): the manual review above, measuring token fidelity with
-real models and freezing the token grammar ([harness](token-fidelity.md)), a normative definition of the CPF
-check digits if one can be read (spec §3.1), and a decision on the open questions in the spec.
+Remaining before tagging `v0.1.0` (a separate decision), from the API review of 2026-12-20: a session should
+redact unformatted values it already tokenized even without a keyword (restored history sent back), a decision on
+where the `slog` handler lives and on the name of the session capacity option, a decision on the open questions in
+the spec (including a normative definition of the CPF check digits, spec §3.1, if one can be read), and benchmarks
+measured again on an idle machine. Token fidelity was measured and the token grammar frozen on 2026-12-19
+([results](token-fidelity.md#results)); the default entity set and the compatibility promise were settled on
+2026-12-20 (decisions log D-037 and D-038).
 
 ## v0.2 — Deeper Brazil coverage and structured data (planned)
 

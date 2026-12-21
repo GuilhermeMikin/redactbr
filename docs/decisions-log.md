@@ -411,3 +411,40 @@ A separate agent reviewed the changes made on 2026-11-06, with reproductions and
   item.
 - `SECURITY.md` points only to GitHub's private vulnerability reporting, which is enabled on the repository. The
   contact page stays in the code of conduct, the issue chooser and the README's support line.
+
+## 2026-12-19 — Session 4: token fidelity
+
+### D-036 Token grammar frozen after measuring real models
+
+- The owner authorized live runs of `internal/tokenfidelity` on 2026-12-19, with his own provider keys. Results and
+  settings are in [token-fidelity.md](token-fidelity.md#results); the raw outputs (about 0.8 MB, generated values
+  only) are not committed.
+- First run, Haiku 5.5 and Sonnet 5.5: Sonnet reached 96.3% in the `instruction` variant of the `ordinary` group,
+  under the 99% rule, only because it left two emails out of `many_values`, whose prompt asked for documents. The
+  owner chose to fix the prompt and run again rather than read the rule loosely. The rule was not changed.
+- Second run, Claude Haiku 5.5, Sonnet 5.5 and Opus 5.5, GPT-6 Luna and GPT-6.2 Sol: 100% for every model, no
+  `raw_value`, no `stream_diff`. The rule is met and the grammar in spec §12.1 is frozen; changing it is now a
+  breaking change.
+- Without the instruction, tokens broke in the `html` and `all_caps` stress scenarios and Haiku left personal data out
+  of a confirmation, saying it would not repeat it. The README now recommends the instruction and shows its text.
+- Labels are 1 to 5 uppercase ASCII letters, not a closed list of the three this version issues, so the identifiers
+  planned for v0.2 fit the frozen grammar and `RestoreWriter` holds back at most 17 bytes in every version. New labels
+  have to fit (`PHONE`, not `TELEFONE`). Settled on 2026-12-20, before the freeze was merged.
+
+## 2026-12-20 — Session 5: API review before v0.1.0
+
+### D-037 New entities are on by default
+
+- The default is every entity the package supports, in this version and in later ones; `WithEntities` pins the set.
+  `New` and the zero `Redactor` already worked that way, but the documentation of `WithEntities` named the three
+  entities of v0.1 as the default.
+- A data-minimization control should redact more after an upgrade, not less. Callers who need the same output across
+  upgrades pin the set.
+
+### D-038 Compatibility promise from v0.1.0
+
+- The README's Compatibility section: the token format is stable in every version; patch releases keep the API and
+  may change detection to fix bugs; new entities and detection rules come in minor releases, on by default; before
+  `v1.0.0` a minor release may change the API, and the changelog says how to migrate; the two latest Go releases are
+  supported.
+- Whoever puts a pre-1.0 library in a pipeline that handles personal data needs to know what an upgrade can change.

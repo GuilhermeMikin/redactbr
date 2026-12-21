@@ -24,6 +24,7 @@ answer that arrives in chunks. The core uses only the Go standard library.
 - [Limitations](#limitations)
 - [Technical decisions](#technical-decisions)
 - [Tests and benchmarks](#tests-and-benchmarks)
+- [Compatibility](#compatibility)
 - [Roadmap](#roadmap)
 - [Contributing and security](#contributing-and-security)
 - [License](#license)
@@ -124,6 +125,9 @@ digits, and LLM and agent traffic is full of order numbers, ids and timestamps. 
 | `id=12345678909 cpf=98765432100` | `id=12345678909 cpf=<CPF>` | `cpf=` labels what follows it, not the `id` |
 | `order 12345678909 shipped` | unchanged | no context |
 
+Only the words `CPF` and `CNPJ` are keywords, each for its own entity. Generic labels such as `Documento:`,
+`doc=` or `tax_id=` are not, so `Balanced` keeps a bare value under them.
+
 `Strict` redacts every value with valid check digits, formatted or not, and accepts the false positives that
 come with it:
 
@@ -174,17 +178,24 @@ user ◄──RestoreWriter (chunk by chunk)── streamed answer ◄┘
   (Go's `encoding/json` does by default), which hides the token.
 - A model may mangle a token (change its case, drop a character). Mangled tokens are left as they are, so the
   user sees the broken token. A change would give a wrong value only by producing another token of the session,
-  which 50 random bits make negligible. Consider telling the model, in the system prompt, to copy placeholders
-  such as `<CPF_k7q2xm9pb3>` exactly.
+  which 50 random bits make negligible.
+- **Tell the model to copy tokens exactly**, in the system prompt. With the text below, five models from two
+  providers restored every token in the [token fidelity](docs/token-fidelity.md#results) scenarios; without it,
+  models escaped tokens in HTML and upper-cased them in all-caps text:
+
+  ```text
+  The text contains placeholders for personal data, such as <CPF_k7q2xm9pb3>. Treat them as opaque values: whenever you refer to that data, copy the placeholder exactly, character by character, including the angle brackets. Do not change, translate, escape or explain placeholders.
+  ```
 
 ## Security model
 
 RedactBR is a data-minimization control for well-intentioned applications. It helps against accidental
 disclosure of personal data to LLM providers, logs and other third parties, and it lets answers reuse
 tokenized values. It does **not** protect against a user who wants to leak data (spacing digits, writing
-numbers in words, invisible characters), data in images or PDFs, names and addresses (no NER), prompt
-injection in general, or a compromised process. The full threat model is in the
-[specification](docs/spec/v0.1.md#16-threat-model).
+numbers in words, invisible characters), names and addresses (no NER), prompt injection in general, or a
+compromised process. It reads text only: for images, scanned PDFs and audio, extract the text first (OCR,
+transcription) and redact that, knowing that a misread digit or a lost separator can hide a value. The full
+threat model is in the [specification](docs/spec/v0.1.md#16-threat-model).
 
 Guarantees you can rely on (covered by tests, fuzzing or both, except the linear scan, which benchmarks track):
 
@@ -228,7 +239,9 @@ RedactBR can support LGPD data-minimization measures; using it does not make a s
 - **Input:** must be whole strings. Redacting a stream of input, and JSON-aware redaction, are planned.
 - **Sessions:** live in the memory of one process. They do not survive a restart or move between replicas, and a
   new session does not restore the tokens of an old one.
-- **Token fidelity:** how faithfully real models copy tokens has not been measured yet; [a harness is ready](docs/token-fidelity.md).
+- **Token fidelity:** measured on five models from two providers on 2026-12-19
+  ([results](docs/token-fidelity.md#results)). Results age with model versions, and a model may still drop or
+  change a token, mainly without the system instruction above.
 - **CPF rule source:** the CPF check-digit rule is the one the Receita Federal documents in its e-Financeira
   manual and has written in a routine that its public CPF page loads. Those are official technical sources; a
   normative definition is still pending (see the spec).
@@ -274,11 +287,25 @@ A sample of the benchmarks, measured with Go 1.26.0 on an AMD Ryzen 7 4800H (lin
 
 Numbers depend on the machine; run them on yours.
 
+## Compatibility
+
+The project follows [Semantic Versioning](https://semver.org/). From `v0.1.0` on:
+
+- **Tokens:** the format `<ENTITY_id>` is stable in every version ([spec §12.1](docs/spec/v0.1.md#121-token-grammar)).
+  New entities get new labels of 1 to 5 uppercase letters.
+- **Patch releases** (`v0.1.x`) keep the API. They fix bugs, detection bugs included, so after an upgrade a value
+  that was missed may be redacted, and a false positive may no longer be.
+- **New entities and new detection rules** come in minor releases (`v0.2.0`, …) and are on by default. Pass
+  `WithEntities` to keep the set of entities fixed.
+- **Until `v1.0.0`**, a minor release may also change the API. The [changelog](CHANGELOG.md) lists each change and
+  how to migrate.
+- **Go:** the two latest Go releases, the ones CI tests.
+
 ## Roadmap
 
 - **v0.1:** in progress. `v0.0.1` ships CPF, CNPJ (numeric and alphanumeric), email, typed replacement,
-  sessions, streaming restoration and a `log/slog` handler. `v0.1.0` waits on measuring token fidelity with
-  real models and freezing the token format.
+  sessions, streaming restoration and a `log/slog` handler. The token format is frozen; `v0.1.0` waits on a
+  final review of the API, README and security model.
 - **v0.2:** more Brazilian identifiers, payment cards, ambiguity resolution, JSON and tool-call arguments.
 - **v0.3:** CLI, `net/http` and gRPC middleware, OpenAI-compatible, Anthropic and MCP integrations, a sidecar.
 

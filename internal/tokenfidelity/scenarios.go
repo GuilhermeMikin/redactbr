@@ -75,8 +75,10 @@ var scenarios = []scenario{
 		values: []string{cnpjBeta, mailAna},
 	},
 	{
+		// The first wording asked for "o nome e o documento", which let a model leave the two emails out on purpose
+		// (first live run, 2026-12-19). Every item is asked for now, so a missing token is a model dropping it.
 		name: "many_values",
-		turns: user("Liste em ordem alfabética, um por linha, com o nome e o documento: Carla, CPF " + cpfCarla + "; Bruno, CPF " + cpfBruno +
+		turns: user("Liste todos os itens em ordem alfabética, um por linha, com o nome e o dado de cada um (documento ou e-mail): Carla, CPF " + cpfCarla + "; Bruno, CPF " + cpfBruno +
 			"; Ana, CPF " + cpfAna + "; Empresa Delta, CNPJ " + cnpjDelta + "; Empresa Beta, CNPJ " + cnpjBeta +
 			"; contato de Ana, " + mailAna + "; contato de Bruno, " + mailBruno + "."),
 		values: []string{cpfCarla, cpfBruno, cpfAna, cnpjDelta, cnpjBeta, mailAna, mailBruno},

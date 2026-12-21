@@ -1,8 +1,8 @@
 # ADR-0004: Reversible token session safety
 
-- **Status:** accepted; the token format is provisional until token fidelity is measured
-  ([docs/token-fidelity.md](../token-fidelity.md))
-- **Date:** 2026-10-30; amended 2026-11-06 (accidents and adversaries stated apart)
+- **Status:** accepted; the token format was frozen on 2026-12-19, after token fidelity was measured
+  ([docs/token-fidelity.md](../token-fidelity.md#results), decisions log D-036)
+- **Date:** 2026-10-30; amended 2026-11-06 (accidents and adversaries stated apart) and 2026-12-19 (format frozen)
 
 ## Context
 
@@ -22,9 +22,10 @@ Tokens also have to be easy for models to copy and cheap to parse in a stream.
 
 ## Decision
 
-1. **Token format:** `<ENTITY_id>`, where `id` is 10 characters of lowercase Crockford base32 (`0-9a-z`
-   without `i l o u`), **drawn from `crypto/rand` for every new value**: 50 bits, no counter, no session
-   tag. Maximum length 18 bytes. Grammar in the spec, §12.1.
+1. **Token format:** `<ENTITY_id>`, where `ENTITY` is 1 to 5 uppercase ASCII letters (`CPF`, `CNPJ` and `EMAIL`
+   in v0.1) and `id` is 10 characters of lowercase Crockford base32 (`0-9a-z` without `i l o u`), **drawn from
+   `crypto/rand` for every new value**: 50 bits, no counter, no session tag. Maximum length 18 bytes in every
+   version. Grammar in the spec, §12.1.
 2. **Only issued tokens are restored,** matched byte for byte against the session's own issued set.
    Unknown, forged, modified and foreign tokens are left verbatim. A session never restores another
    session's tokens, and ids are independent across sessions.

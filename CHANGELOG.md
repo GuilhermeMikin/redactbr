@@ -2,9 +2,24 @@
 
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
-[Semantic Versioning](https://semver.org/). Until `v0.1.0` the API may change without notice.
+[Semantic Versioning](https://semver.org/). Until `v0.1.0` the API may change without notice; from then on, the README's
+[Compatibility](README.md#compatibility) section applies.
 
 ## [Unreleased]
+
+### Changed
+
+- The token format `<ENTITY_id>` is frozen, with `ENTITY` defined as 1 to 5 uppercase letters so that later
+  identifiers fit it and `RestoreWriter` keeps holding back at most 17 bytes. Five models from two providers
+  restored every token of the token fidelity scenarios when the system prompt told them to copy placeholders
+  exactly ([results](docs/token-fidelity.md#results)).
+- The documentation of `WithEntities` gives the default as every supported entity: entities added in later
+  versions are on by default, and `WithEntities` keeps the set fixed.
+- The README says what stays compatible from `v0.1.0` on, and the package documentation covers LLM pipelines,
+  with the system instruction.
+- The README now recommends that system instruction, shows its text and says what happened without it.
+- The `many_values` scenario of the token fidelity harness asks for every item; its earlier wording let a model
+  leave the emails out on purpose.
 
 ## [0.0.1] - 2026-11-17
 

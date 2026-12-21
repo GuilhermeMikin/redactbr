@@ -10,8 +10,8 @@ var errWriterClosed = errors.New("redactbr: write to a closed RestoreWriter")
 
 // RestoreWriter restores a session's tokens in a stream, such as an LLM response arriving in chunks, and
 // writes the result to an underlying writer. A token split across writes is restored as long as it is
-// complete before Close; to make that possible, at most 17 bytes (one token minus one byte) that could be
-// the start of a token are held back between writes. Everything else is written through unchanged.
+// complete before Close; to make that possible, at most 17 bytes (the longest token minus one byte) that
+// could be the start of a token are held back between writes. Everything else is written through unchanged.
 //
 // Call Close at the end of the stream to write the held-back bytes; an unfinished token is written as it
 // is. Close does not close the underlying writer. Use Session.RestoreWriter to create one; the zero value is not

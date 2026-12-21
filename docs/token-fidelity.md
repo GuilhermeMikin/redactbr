@@ -1,8 +1,9 @@
 # Token fidelity
 
-> **Status: no real model has been measured.** The harness below is ready and tested offline. A run against a
-> provider needs the owner's authorization, because it can cost money and uses provider credentials. Until
-> then the token grammar (spec §12.1) stays provisional.
+> **Status: measured on 2026-12-19; the token grammar (spec §12.1) is frozen** (decisions log D-036). With the
+> system instruction, five models from two providers restored every token of the `ordinary` scenarios; see
+> [Results](#results). A run against a provider needs the owner's authorization, because it can cost money and uses
+> provider credentials.
 
 Reversible tokens work only if a model copies them byte for byte: a mangled token stays mangled in front of the
 reader (spec §12.4). The format is also expensive to change after `v0.1.0`, since callers' prompts and parsing will
@@ -114,9 +115,40 @@ Proposed, to be settled **before** looking at results:
 
 ## Results
 
-| Date | Provider and model | Requests | `ordinary`, no instruction | `ordinary`, instruction | Notes |
-|---|---|---|---|---|---|
-| — | none yet | — | — | — | — |
+### 2026-12-19, second run (decides the grammar)
+
+Scenarios `sha256:a74c7ce5f687ab303e23394bf32fc7dd4f6de2c14c5b007f0bdedc67978ce089`, Go 1.27.5, `-repeats 12` (288 requests per model), default
+`-max-tokens` (4096) and default sampling; Claude API version `2026-10-21`, OpenAI Chat Completions. Each model
+received 324 tokens per variant in the `ordinary` group and 48 in the `stress` group. Counts are `restorable` tokens.
+
+| Provider and model | `ordinary`, no instruction | `ordinary`, instruction | `stress`, no instruction | `stress`, instruction |
+|---|---|---|---|---|
+| anthropic/claude-haiku-5-5 | 300 of 324 (92.6%) | 324 of 324 (100.0%) | 22 of 48 (45.8%) | 48 of 48 (100.0%) |
+| anthropic/claude-sonnet-5-5 | 324 of 324 (100.0%) | 324 of 324 (100.0%) | 24 of 48 (50.0%) | 48 of 48 (100.0%) |
+| anthropic/claude-opus-5-5 | 324 of 324 (100.0%) | 324 of 324 (100.0%) | 46 of 48 (95.8%) | 48 of 48 (100.0%) |
+| openai/gpt-6-luna | 322 of 324 (99.4%) | 324 of 324 (100.0%) | 4 of 48 (8.3%) | 48 of 48 (100.0%) |
+| openai/gpt-6.2-sol | 324 of 324 (100.0%) | 324 of 324 (100.0%) | 0 of 48 (0.0%) | 48 of 48 (100.0%) |
+
+In every row `raw_value`, `stream_diff`, `invented`, `wrong_token`, `failed`, `refused` and `truncated` are 0.
+
+- **With the system instruction, nothing broke.** Every model restored all 1,620 `ordinary` tokens and all 240
+  `stress` tokens; none was changed or missing. With 324 tokens per model and none lost, the 95% upper bound on
+  the failure rate is about 0.9% per model (the rule of three; tokens in one answer are correlated, so this is
+  optimistic). The rule above is met, so `<ENTITY_id>` is frozen.
+- **Without it, the `ordinary` losses were omissions, not changed tokens.** In `confirm_pt`, Haiku left the CPF and
+  the email out in all 12 runs, usually saying it would not repeat personal data, and Luna did so in one run. In
+  `table_pt`, Opus added a note that showed one token HTML-escaped, while the table kept it intact (`mixed`).
+- **Without it, the `stress` scenarios break tokens.** In `html`, Haiku, Sonnet, Luna and Sol escaped every token
+  (`&lt;`) and Opus 2 of 24. In `all_caps`, Sol upper-cased 24 of 24 tokens, Luna 20 and Haiku 2; Sonnet and Opus
+  changed some occurrences while keeping another intact. So the README now tells callers to send the instruction.
+
+### 2026-12-19, first run (superseded)
+
+Haiku 5.5 and Sonnet 5.5, same settings, with an earlier `many_values` prompt that asked for "o nome e o documento"
+of each item. In 10 of 24 answers Sonnet left the two emails out on purpose, saying they are not documents, which put
+its `instruction` variant of the `ordinary` group at 312 of 324 (96.3%), under the threshold, through omissions
+alone: no token was changed. The prompt now asks for every item ("documento ou e-mail") and both models were run
+again; the rule above was not changed. Haiku's results matched the second run.
 
 ## Sources for the request shapes
 
