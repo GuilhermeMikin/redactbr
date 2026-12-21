@@ -608,3 +608,175 @@ func TestParseToken(t *testing.T) {
 		t.Errorf("maxTokenLen = %d, want 18", maxTokenLen)
 	}
 }
+
+// Restored history sent back through the session: the model wrote the values without a keyword, so under Balanced
+// only the session's memory of them keeps them redacted (spec §12.2).
+func TestSessionRedactsKnownValuesWithoutContext(t *testing.T) {
+	r := newTestRedactor(t)
+	s := r.NewSession()
+	prompt := mustRedact(t, s, "Vincule o CPF 12345678909 ao CNPJ 11223344556613.")
+	toks := tokenLiterals(prompt)
+	if len(toks) != 2 {
+		t.Fatalf("got %d tokens in the prompt, want 2", len(toks))
+	}
+	history := s.Restore("Pronto, " + toks[0] + " vinculado a " + toks[1] + ".")
+	if history != "Pronto, 12345678909 vinculado a 11223344556613." {
+		t.Fatalf("Restore did not give back the values")
+	}
+	if got, want := mustRedact(t, s, history), "Pronto, "+toks[0]+" vinculado a "+toks[1]+"."; got != want {
+		t.Errorf("restored history sent back: values left in the clear or new tokens issued")
+	}
+
+	// A value first seen formatted, written later unformatted or partially formatted.
+	cpfTok := mustRedact(t, s, "CPF 987.654.321-00")[len("CPF "):]
+	for _, text := range []string{"ok, 98765432100.", "ok, 987654321-00."} {
+		if got, want := mustRedact(t, s, text), "ok, "+cpfTok+"."; got != want {
+			t.Errorf("a known CPF in another form was not tokenized (%d bytes of input)", len(text))
+		}
+	}
+	// The same for an alphanumeric CNPJ, in lowercase.
+	cnpjTok := mustRedact(t, s, "CNPJ AB.12C.D34/EF56-02")[len("CNPJ "):]
+	if got, want := mustRedact(t, s, "ok, ab12cd34ef5602 e ab12cd34/ef56-02."), "ok, "+cnpjTok+" e "+cnpjTok+"."; got != want {
+		t.Errorf("a known alphanumeric CNPJ in lowercase was not tokenized")
+	}
+
+	// A value the session never saw keeps the policy, and so does the stateless Redactor.
+	for _, text := range []string{"pedido 31415926590", "Pronto, 12345678909 vinculado."} {
+		var got string
+		if strings.HasPrefix(text, "pedido") {
+			got = mustRedact(t, s, text)
+		} else {
+			got = r.Redact(text)
+		}
+		if got != text {
+			t.Errorf("a value without context was redacted outside the session's memory (%d bytes)", len(text))
+		}
+	}
+}
+
+// Within one text, a value with context makes its other mentions known, before or after it.
+func TestSessionRedactsValuesKnownFromTheSameText(t *testing.T) {
+	for _, text := range []string{
+		"Pronto, 12345678909 vinculado. CPF do cliente: 12345678909.",
+		// Far enough apart that the second value is not in a list with the first.
+		"CPF do cliente: 12345678909. O pedido foi aprovado e enviado. Pronto, 12345678909 vinculado.",
+		"CPF do cliente: 123.456.789-09. O pedido foi aprovado e enviado. Pronto, 12345678909 vinculado.",
+	} {
+		s := newTestRedactor(t).NewSession()
+		out := mustRedact(t, s, text)
+		toks := tokenLiterals(out)
+		if len(toks) != 2 || toks[0] != toks[1] || strings.Contains(out, "12345678909") || strings.Contains(out, "123.456.789-09") {
+			t.Errorf("a value with context elsewhere in the text was left in the clear (%d bytes)", len(text))
+		}
+		if s.Restore(out) == out {
+			t.Errorf("the tokens were not restorable")
+		}
+	}
+}
+
+// The limits of that memory, pinned so that they are not mistaken for guarantees.
+func TestSessionKnownValueLimits(t *testing.T) {
+	r := newTestRedactor(t)
+	history := "Pronto, 12345678909 vinculado a 11223344556613."
+
+	// A new session does not know the values of old history; Strict redacts them anyway.
+	if got := mustRedact(t, r.NewSession(), history); got != history {
+		t.Errorf("a new session redacted values it never saw without context")
+	}
+	if got := mustRedact(t, newTestRedactor(t, WithPolicy(Strict)).NewSession(), history); len(tokenLiterals(got)) != 2 {
+		t.Errorf("Strict left values in the clear")
+	}
+
+	// A known value does not give context to the values around it.
+	s := r.NewSession()
+	tok := mustRedact(t, s, "CPF 12345678909")[len("CPF "):]
+	if got, want := mustRedact(t, s, "12345678909, 98765432100"), tok+", 98765432100"; got != want {
+		t.Errorf("a known value gave context to its neighbor, or was not tokenized")
+	}
+
+	// The boundaries of spec §6 apply to known values too, and Strict has the same ones.
+	mustRedact(t, s, "CPF 98765432100")
+	strict := newTestRedactor(t, WithPolicy(Strict))
+	for _, text := range []string{"1.12345678909", "12345678909.98765432100", "1234567890998765432100", "CPF12345678909"} {
+		if mustRedact(t, s, text) != text || strict.Redact(text) != text {
+			t.Errorf("a glued value or part of a dotted number was redacted (%d bytes)", len(text))
+		}
+	}
+}
+
+// A known value next to another value, or partly covered by an address, leaves nothing of either in the clear.
+func TestSessionKnownValuesNextToOtherValues(t *testing.T) {
+	s := newTestRedactor(t).NewSession()
+	mustRedact(t, s, "CPFs 12345678909, 98765432100; CNPJs AB12CD34EF5602, abcdefgh/ijkl-80")
+	for _, tt := range []struct{ text, want string }{
+		{"Pronto, 12345678909.AB12CD34EF5602 ok", "Pronto, <CPF>.<CNPJ> ok"},
+		{"ab12cd34/ef56-02.ana@example.com", "<CNPJ>.<EMAIL>"},
+		{"ab12cd34/ef56-02@example.com", "<EMAIL>"},
+		{"ana@example.abcdefgh/ijkl-80 ok", "<EMAIL> ok"},
+		{"id 12345678909@example.com", "id <EMAIL>"},
+		// Two addresses and a formatted value merge into one address, which must not shrink again.
+		{"ab12cd34/ef56-02º.@K2.1C8.OUI/DM7B-23@b.co", "<CNPJ><EMAIL>"},
+		// A formatted value that starts inside a known one wins, as without a session.
+		{"id 123456789-09.ABC.DEF/0001-21", "id 123456789-<CNPJ>"},
+		// The keyword reaches back to a value the scan had already kept.
+		{"12345678909 e 98765432100 são meus CPFs", "<CPF> e <CPF> são meus CPFs"},
+	} {
+		got := mustRedact(t, s, tt.text)
+		for _, tok := range tokenLiterals(got) {
+			got = strings.ReplaceAll(got, tok, tok[:strings.IndexByte(tok, '_')]+">")
+		}
+		if got != tt.want {
+			t.Errorf("got %q, want %q", got, tt.want)
+		}
+	}
+}
+
+// checkKnownValuesCovered fails if a Balanced session that knows every CPF and CNPJ in text would leave in the clear
+// part of a value that Strict redacts.
+func checkKnownValuesCovered(t *testing.T, text string) {
+	t.Helper()
+	strict := newTestRedactor(t, WithPolicy(Strict))
+	want := strict.Find(text)
+	s := newTestRedactor(t).NewSession()
+	all, _ := strict.findEach(text, nil) // with the identifiers that an address takes in
+	for _, m := range all {
+		s.tokens[valueKey{m.Entity, normalize(m.Entity, text[m.Start:m.End])}] = "known"
+	}
+	ids, emails, kept := s.r.findKept(text)
+	ms := mergeMatches(text, s.withKnown(text, ids, kept), emails)
+	for i, m := range ms {
+		if m.End <= m.Start || i > 0 && m.Start < ms[i-1].End {
+			t.Fatalf("invalid or overlapping matches %v (input of %d bytes)", ms, len(text))
+		}
+	}
+	for _, w := range want {
+		end := w.Start
+		for _, m := range ms {
+			// A formatted value can start inside an unformatted one ("123456789-09.ABC.DEF/0001-21"). Only one of
+			// them can be redacted: Strict takes the first and Balanced the formatted one.
+			if m.Entity != Email && w.Start < m.Start && m.Start < w.End || m.Start <= end && end < m.End {
+				end = max(end, m.End)
+			}
+		}
+		if end < w.End {
+			t.Fatalf("known values: %v leaves part of %v in the clear (input of %d bytes)", ms, w, len(text))
+		}
+	}
+}
+
+func TestSessionLeavesNoKnownValue(t *testing.T) {
+	pieces := []string{
+		"12345678909", "123456789-09", "123.456.789-09", "98765432100", "11223344556613", "11223344/5566-13",
+		"11.223.344/5566-13", "AB12CD34EF5602", "ab12cd34/ef56-02", "AB12CD34/EF56-02", "AB.12C.D34/EF56-02",
+		"abcdefgh/ijkl-80", "ana@example.com", "@example.com", "ana@example.", "@", "ana", " ", " ", ".", ".", ".", ",",
+		"-", "/", "_", "1", "x", "é", "cpf ", "CNPJ: ", " são CPFs", " é o cnpj", "\n", `\n`, `\t`,
+	}
+	rng := rand.New(rand.NewPCG(41, 42))
+	for range 200000 {
+		var b strings.Builder
+		for range 1 + rng.IntN(6) {
+			b.WriteString(pieces[rng.IntN(len(pieces))])
+		}
+		checkKnownValuesCovered(t, b.String())
+	}
+}

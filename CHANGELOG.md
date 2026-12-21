@@ -21,6 +21,14 @@ All notable changes to this project are documented here. The format follows
 - The `many_values` scenario of the token fidelity harness asks for every item; its earlier wording let a model
   leave the emails out on purpose.
 
+### Fixed
+
+- Under `Balanced`, `Session.Redact` left in the clear an unformatted CPF or CNPJ that it had already tokenized
+  when the value came back without a keyword, as in conversation history that was restored and sent again
+  (`Pronto, 12345678909 vinculado`). A session now tokenizes such a value when it has issued a token for it, or when
+  the same value has context elsewhere in the text. A new session does not know old values: use `Strict` for one
+  that receives history it did not tokenize.
+
 ## [0.0.1] - 2026-11-17
 
 First public preview. The API and the token format may still change before `v0.1.0`, which waits on

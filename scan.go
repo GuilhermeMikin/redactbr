@@ -24,13 +24,35 @@ const (
 // identifier candidates start only at token boundaries and are at most 18 bytes long, the domain scan after
 // each '@' is bounded, and a walk back over a local part stops at the previous '@'. Matches are sorted when needed.
 func (r *Redactor) find(s string) []Match {
-	var emails, ids []Match
+	ids, emails := r.findEach(s, nil)
+	return mergeMatches(s, ids, emails)
+}
+
+// findKept returns the identifiers and the addresses in s before their overlaps are resolved, and the candidates the
+// Balanced policy kept for lack of context: unformatted CPF and CNPJ values with valid check digits. Those are sorted
+// and overlap no identifier. A Session adds the ones it knows to ids and then calls mergeMatches (spec §12.2), once,
+// because resolving overlaps a second time could shrink an address that had taken an identifier in. Since the session
+// may know any of them, a '.' right after one separates two values here, as after a match.
+func (r *Redactor) findKept(s string) (ids, emails, kept []Match) {
+	ids, emails = r.findEach(s, &kept)
+	return ids, emails, dropOverlapping(kept, ids)
+}
+
+// findEach returns the identifiers and the addresses in s, which may overlap each other, and, if kept is not nil,
+// appends to it the candidates the policy kept, in order. Some of those may have been redacted after all, by a keyword
+// after a later value of their list.
+func (r *Redactor) findEach(s string, kept *[]Match) (ids, emails []Match) {
 	if !r.noEmail {
 		emails = findEmails(s, nil)
 	}
 	if !r.noCPF || !r.noCNPJ {
-		ids = r.findIdentifiers(s, emails)
+		ids = r.findIdentifiers(s, emails, kept)
 	}
+	return ids, emails
+}
+
+// mergeMatches returns the identifiers and addresses of s, both sorted, as one sorted list without overlaps.
+func mergeMatches(s string, ids, emails []Match) []Match {
 	switch {
 	case len(emails) == 0:
 		return ids
@@ -40,11 +62,30 @@ func (r *Redactor) find(s string) []Match {
 	return resolveOverlaps(s, append(ids, emails...))
 }
 
+// dropOverlapping returns the matches of kept that overlap none of ms. Both are sorted, and ms has no overlaps.
+func dropOverlapping(kept, ms []Match) []Match {
+	out := kept[:0]
+	i := 0
+	for _, k := range kept {
+		for i < len(ms) && ms[i].End <= k.Start {
+			i++
+		}
+		if i < len(ms) && ms[i].Start < k.End {
+			continue
+		}
+		out = append(out, k)
+	}
+	return out
+}
+
 // findIdentifiers returns the CPF and CNPJ matches in s, sorted. emails are the email matches, sorted; a
-// '.' right after one of them, or after an identifier, separates values and is not a decimal point.
-func (r *Redactor) findIdentifiers(s string, emails []Match) []Match {
+// '.' right after one of them, or after an identifier, separates values and is not a decimal point. If kept is
+// not nil, the candidates the policy does not redact when it reaches them are appended to it, and count as
+// identifiers for that rule.
+func (r *Redactor) findIdentifiers(s string, emails []Match, kept *[]Match) []Match {
 	var ms []Match
 	var balanced balancedScan
+	// lastEnd is where the last identifier ends or, for a Session, the last kept candidate, which it may know.
 	lastEnd, e := -1, 0
 	followsMatch := func(pos int) bool {
 		for e < len(emails) && emails[e].End < pos {
@@ -72,11 +113,17 @@ func (r *Redactor) findIdentifiers(s string, emails []Match) []Match {
 			if !ok && escaped && mayStartIdentifier(s, i+1, j) {
 				c, ok = r.candidateAt(s, i+1, false, emails)
 			}
-			if ok && (r.policy == Strict || balanced.redacts(s, c, &ms)) {
-				ms = append(ms, c.Match)
-				lastEnd = c.End
-				i = c.End
-				continue
+			if ok {
+				if r.policy == Strict || balanced.redacts(s, c, &ms) {
+					ms = append(ms, c.Match)
+					lastEnd = c.End
+					i = c.End
+					continue
+				}
+				if kept != nil {
+					*kept = append(*kept, c.Match)
+					lastEnd = c.End
+				}
 			}
 		}
 		// No candidate can start inside a run of letters and digits: its left neighbor would not be a

@@ -448,3 +448,24 @@ A separate agent reviewed the changes made on 2026-11-06, with reproductions and
   `v1.0.0` a minor release may change the API, and the changelog says how to migrate; the two latest Go releases are
   supported.
 - Whoever puts a pre-1.0 library in a pipeline that handles personal data needs to know what an upgrade can change.
+
+### D-039 Sessions tokenize the values they know
+
+- Found in the API review: conversation history that a session restored and that was sent back through the same
+  session leaked unformatted CPF and CNPJ values under Balanced. The model's sentence (`Pronto, 12345678909
+  vinculado`) has no keyword, and the policy ignored that the session had tokenized the value.
+- Rule (spec §12.2): a valid unformatted candidate without context is tokenized when the session issued a token for
+  its normalized value, or when the same value has context elsewhere in the same text. The policy is unchanged; the
+  scan reports the candidates it kept beside the matches, and the session checks them under its write lock, so a
+  call sees one state of the session.
+- Two gaps found in review on 2026-12-21 and closed: for a session, a `.` right after a kept candidate separates two
+  values (`12345678909.AB12CD34EF5602` left the CNPJ in the clear), and a known value that an address overlaps only
+  in part follows spec §9 (`ab12cd34/ef56-02.ana@example.com` left `ab12cd34/`). A test and a fuzz target compare
+  sessions that know the values with Strict.
+- Not done: a known value gives no context to its neighbors (it is evidence about itself, not about the numbers next
+  to it); `Redactor.Redact` does not apply the same-text rule, which would change the stateless policy, its oracle
+  and the `slog` handler; sessions are not persisted (a vault is in the roadmap's future list). A new session given
+  another session's history does not know its values, and the documentation points to Strict for it.
+- Cost: one normalization per match and per kept candidate, only for texts with a kept candidate (an unformatted
+  value with valid check digits and no context, such as one 11-digit id in a hundred).
+- It widens what is redacted. Narrowing it after `v0.1.0` would be a behavior change under D-038.

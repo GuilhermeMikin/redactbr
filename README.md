@@ -169,7 +169,10 @@ user ◄──RestoreWriter (chunk by chunk)── streamed answer ◄┘
 - Use **one session per conversation** and keep it for the conversation's lifetime: the same value keeps the
   same token across turns, which keeps prompts stable.
 - Send **all** model-bound text through `Session.Redact`, including history and tool results, as whole strings.
-  `Session.Redact` does not take a stream, so a value split across two calls is not detected.
+  `Session.Redact` does not take a stream, so a value split across two calls is not detected. A session tokenizes
+  the values it already tokenized even where they have no keyword, so restored history sent back stays redacted,
+  unless a value is glued to letters or digits or is part of a dotted number there
+  (`1.12345678909`, [spec §6](docs/spec/v0.1.md#6-boundaries)).
 - **Restore only what the reader of the answer may see.** A session restores everything it tokenized, so data the
   reader must not see belongs in `Redactor.Redact`, which is irreversible, and not in that session.
 - Handle errors by sending nothing: `Session.Redact` returns an empty string on error, never the input.
@@ -238,7 +241,8 @@ RedactBR can support LGPD data-minimization measures; using it does not make a s
   `slog` number fields.
 - **Input:** must be whole strings. Redacting a stream of input, and JSON-aware redaction, are planned.
 - **Sessions:** live in the memory of one process. They do not survive a restart or move between replicas, and a
-  new session does not restore the tokens of an old one.
+  new session does not restore the tokens of an old one or know its values. Under `Balanced`, restored history given
+  to a new session can keep an unformatted value that has no keyword in the clear: use `Strict` for that session.
 - **Token fidelity:** measured on five models from two providers on 2026-12-19
   ([results](docs/token-fidelity.md#results)). Results age with model versions, and a model may still drop or
   change a token, mainly without the system instruction above.

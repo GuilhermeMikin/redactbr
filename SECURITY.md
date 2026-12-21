@@ -41,8 +41,9 @@ The project is pre-alpha. Only the latest release (`v0.0.1`) and the `main` bran
 
 - The limits the specification documents: forms that are not recognized (spaced digits, full-width
   digits, invisible characters, numbers in words), unformatted values without a keyword under the
-  `Balanced` policy, false positives under `Strict`, entities that are not implemented. Please report
-  these as regular issues; they are detection-quality improvements.
+  `Balanced` policy (except a value the session already tokenized, which specification §12.2 covers), false
+  positives under `Strict`, entities that are not implemented. Please report these as regular issues; they are
+  detection-quality improvements.
 - What the threat model (specification, §16 and §12.8) excludes: deliberate exfiltration by a malicious
   user, personal data in images, PDFs or audio, names and addresses, prompt injection in general (a model
   repeating the tokens it saw), a user or model repeating a valid token, a restored value steered to a link

@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -81,17 +82,26 @@ func cryptoFill(b []byte) error {
 // will never issue them, so text that arrives looking like a token can never be restored into a value.
 // Tokens the session did issue (for example in conversation history sent again) are left as they are.
 //
+// Under the Balanced policy, an unformatted CPF or CNPJ without context is tokenized as well when the session
+// already tokenized that value, or when the same value has context elsewhere in text. Conversation history that
+// was restored and is sent again therefore stays redacted where the model wrote a value without a keyword, as
+// in "Pronto, 12345678909 vinculado". The exception, under Strict too, is a value glued to letters or digits or
+// that is part of a dotted number, as in "1.12345678909": it is not detected. A new session does not know the
+// values of old history: use Strict for a session that receives history it did not tokenize.
+//
 // Text must be whole: a value split across two calls is not detected. On error, Redact returns an empty string
 // and leaves the session unchanged; it never returns text with values left in place.
 func (s *Session) Redact(text string) (string, error) {
-	ms := s.r.find(text)
+	ids, emails, kept := s.r.findKept(text)
 	literals := tokenLiterals(text)
-	if len(ms) == 0 && len(literals) == 0 {
+	if len(ids) == 0 && len(emails) == 0 && len(kept) == 0 && len(literals) == 0 {
 		return text, nil
 	}
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
+
+	ms := mergeMatches(text, s.withKnown(text, ids, kept), emails)
 
 	newReserved := make(map[string]struct{})
 	for _, lit := range literals {
@@ -164,6 +174,31 @@ func (s *Session) Redact(text string) (string, error) {
 	}
 	b.WriteString(text[last:])
 	return b.String(), nil
+}
+
+// withKnown returns ids with the candidates of kept whose value the session has tokenized before or that ids has
+// elsewhere in text. Both come from findKept. A known value does not give context to the values around it.
+func (s *Session) withKnown(text string, ids, kept []Match) []Match {
+	if len(kept) == 0 {
+		return ids
+	}
+	inText := make(map[valueKey]struct{})
+	for _, m := range ids {
+		inText[valueKey{m.Entity, normalize(m.Entity, text[m.Start:m.End])}] = struct{}{}
+	}
+	n := len(ids)
+	for _, c := range kept {
+		k := valueKey{c.Entity, normalize(c.Entity, text[c.Start:c.End])}
+		_, issued := s.tokens[k]
+		_, here := inText[k]
+		if issued || here {
+			ids = append(ids, c)
+		}
+	}
+	if len(ids) > n {
+		slices.SortFunc(ids, compareOffsets)
+	}
+	return ids
 }
 
 // newToken returns a random token for entity for which taken reports false.
