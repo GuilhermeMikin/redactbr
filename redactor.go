@@ -48,9 +48,9 @@ func (p Policy) String() string {
 	}
 }
 
-// DefaultMaxSessionValues is the default capacity of a Session: the number of distinct values it can
+// DefaultSessionCapacity is the default capacity of a Session: the number of distinct values it can
 // tokenize, plus token-like strings it has reserved, before Session.Redact returns ErrSessionFull.
-const DefaultMaxSessionValues = 10000
+const DefaultSessionCapacity = 10000
 
 // Match is one detected value: text[Start:End] is the value. It deliberately does not carry the value, so
 // a Match can be logged without leaking it.
@@ -70,20 +70,20 @@ func (m Match) String() string {
 // options: every entity, the Balanced policy and the default session capacity.
 type Redactor struct {
 	// The fields record what is turned off, so that a zero Redactor detects everything instead of nothing.
-	policy    Policy
-	noCPF     bool
-	noCNPJ    bool
-	noEmail   bool
-	maxValues int // 0 means DefaultMaxSessionValues
+	policy     Policy
+	noCPF      bool
+	noCNPJ     bool
+	noEmail    bool
+	sessionCap int // 0 means DefaultSessionCapacity
 }
 
 // Option configures a Redactor.
 type Option func(*config)
 
 type config struct {
-	policy    Policy
-	entities  []Entity
-	maxValues int
+	policy     Policy
+	entities   []Entity
+	sessionCap int
 }
 
 // WithPolicy sets the detection policy. The default is Balanced.
@@ -99,24 +99,25 @@ func WithEntities(entities ...Entity) Option {
 	return func(c *config) { c.entities = append([]Entity{}, entities...) }
 }
 
-// WithMaxSessionValues sets the capacity of the sessions created by the Redactor (see NewSession). The
-// default is DefaultMaxSessionValues; n must be at least 1.
-func WithMaxSessionValues(n int) Option {
-	return func(c *config) { c.maxValues = n }
+// WithSessionCapacity sets the capacity of the sessions created by the Redactor (see NewSession): how many
+// distinct values a session can tokenize, plus the token-like strings it reserves, before Session.Redact returns
+// ErrSessionFull. The default is DefaultSessionCapacity; n must be at least 1.
+func WithSessionCapacity(n int) Option {
+	return func(c *config) { c.sessionCap = n }
 }
 
 // New returns a Redactor configured by opts. It returns an error, and no Redactor, if the configuration is
 // invalid.
 func New(opts ...Option) (*Redactor, error) {
 	c := config{
-		policy:    Balanced,
-		entities:  []Entity{CPF, CNPJ, Email},
-		maxValues: DefaultMaxSessionValues,
+		policy:     Balanced,
+		entities:   []Entity{CPF, CNPJ, Email},
+		sessionCap: DefaultSessionCapacity,
 	}
 	for _, opt := range opts {
 		opt(&c)
 	}
-	r := &Redactor{policy: c.policy, maxValues: c.maxValues, noCPF: true, noCNPJ: true, noEmail: true}
+	r := &Redactor{policy: c.policy, sessionCap: c.sessionCap, noCPF: true, noCNPJ: true, noEmail: true}
 	switch c.policy {
 	case Balanced, Strict:
 	default:
@@ -137,18 +138,18 @@ func New(opts ...Option) (*Redactor, error) {
 			return nil, fmt.Errorf("redactbr: unknown entity %q", string(e))
 		}
 	}
-	if c.maxValues < 1 {
-		return nil, fmt.Errorf("redactbr: session capacity must be at least 1, got %d", c.maxValues)
+	if c.sessionCap < 1 {
+		return nil, fmt.Errorf("redactbr: session capacity must be at least 1, got %d", c.sessionCap)
 	}
 	return r, nil
 }
 
 // capacity returns the session capacity, applying the default for a zero Redactor.
 func (r *Redactor) capacity() int {
-	if r.maxValues == 0 {
-		return DefaultMaxSessionValues
+	if r.sessionCap == 0 {
+		return DefaultSessionCapacity
 	}
-	return r.maxValues
+	return r.sessionCap
 }
 
 // Find reports where the values that the Redactor would redact are in text, in order and without overlaps. A

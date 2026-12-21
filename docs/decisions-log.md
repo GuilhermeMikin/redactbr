@@ -300,7 +300,7 @@ the code, with new tests and mutation checks.
 - **A method on `Redactor`, in the root package,** rather than a subpackage. Importing `log/slog` adds 258 KB (14%)
   to a minimal stripped binary that does not use it, measured on the development machine, and nothing to one that
   already does. A subpackage would save that but would need another exported method for the field logic, on top
-  of a new package. Reversible until `v0.1.0`.
+  of a new package. Reversible until `v0.1.0`; settled in D-041.
 - Conformance is checked with `testing/slogtest`. Measured in `BenchmarkSlogHandler` against
   `BenchmarkSlogBaseline`.
 
@@ -469,3 +469,31 @@ A separate agent reviewed the changes made on 2026-11-06, with reproductions and
 - Cost: one normalization per match and per kept candidate, only for texts with a kept candidate (an unformatted
   value with valid check digits and no context, such as one 11-digit id in a hundred).
 - It widens what is redacted. Narrowing it after `v0.1.0` would be a behavior change under D-038.
+
+### D-040 `WithSessionCapacity`
+
+- `WithMaxSessionValues` and `DefaultMaxSessionValues` are now `WithSessionCapacity` and `DefaultSessionCapacity`.
+  The limit counts the token-like strings a session reserves as well as its values, so "values" named only part of
+  it; the documentation and the error message already said "capacity".
+- No deprecated alias: the API may change before `v0.1.0`, and an alias would be one more name to document and
+  remove later. The changelog says how to migrate.
+
+### D-041 The `slog` handler stays in the root package
+
+- D-030 left the choice open until `v0.1.0`. A subpackage would need another exported method on `Redactor` for the
+  field logic (the handler runs the scanner with a field's name as context) and a second import path, to save
+  258 KB in binaries that do not import `log/slog` otherwise (D-030), and nothing in binaries that already do.
+  Moving it after `v0.1.0` would be a breaking change.
+
+### D-042 The spec's open questions
+
+- The context window stays at 32 bytes and is not configurable: no caller has needed another, and the rules in
+  spec §7 are written and tested for one window.
+- Deferred to v0.2 (roadmap): partially punctuated and spaced forms as candidates under Strict, opt-in
+  normalization of full-width digits and invisible characters, and numbers that lost their leading zeros as
+  candidates in text. Each widens what counts as a candidate, which the compatibility promise (D-038) puts in a
+  minor release.
+- CPF check digits: the normative text is still unread. On 2026-12-20 the API of the Receita Federal's legislation
+  portal answered 403 to an anonymous request for IN RFB 2.172/2024, and the search of the Diário Oficial da União
+  redirected to the Imprensa Nacional home page. v0.1 ships with the rule from the official technical sources in
+  spec §3.1, the README says so, and it stays the one open question in spec §19.

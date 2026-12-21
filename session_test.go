@@ -331,7 +331,7 @@ func TestRestoreFindsATokenAfterABrokenOne(t *testing.T) {
 }
 
 func TestSessionCapacity(t *testing.T) {
-	r := newTestRedactor(t, WithMaxSessionValues(2))
+	r := newTestRedactor(t, WithSessionCapacity(2))
 	s := r.NewSession()
 	tok := mustRedact(t, s, "123.456.789-09 and ana@example.com")
 	before := s.String()
@@ -351,7 +351,7 @@ func TestSessionCapacity(t *testing.T) {
 	}
 
 	// Reserved token-like text counts toward the capacity too, within one call and across calls.
-	s = newTestRedactor(t, WithMaxSessionValues(1)).NewSession()
+	s = newTestRedactor(t, WithSessionCapacity(1)).NewSession()
 	if _, err := s.Redact("<CPF_aaaaaaaaaa> <CPF_bbbbbbbbbb>"); !errors.Is(err, ErrSessionFull) {
 		t.Errorf("reservations beyond capacity returned %v, want ErrSessionFull", err)
 	}
@@ -439,7 +439,7 @@ func TestSessionConcurrentUse(t *testing.T) {
 // string is ever issued.
 func TestConcurrentRedactAndStreams(t *testing.T) {
 	const goroutines, rounds, space = 16, 50, 10000
-	s := newTestRedactor(t, WithMaxSessionValues(1<<20)).NewSession()
+	s := newTestRedactor(t, WithSessionCapacity(1<<20)).NewSession()
 	s.fill = func(b []byte) error {
 		id := fmt.Sprintf("%010d", rand.IntN(space))
 		for i := range b {

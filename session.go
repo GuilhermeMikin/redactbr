@@ -10,7 +10,7 @@ import (
 )
 
 // ErrSessionFull is returned by Session.Redact when tokenizing the text would exceed the session's
-// capacity (see WithMaxSessionValues). The session is left unchanged.
+// capacity (see WithSessionCapacity). The session is left unchanged.
 var ErrSessionFull = errors.New("redactbr: session capacity exceeded")
 
 // errTokenCollision means that no unused token could be generated; with crypto/rand it does not happen in

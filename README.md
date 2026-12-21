@@ -148,7 +148,7 @@ the [specification](docs/spec/v0.1.md).
 | `Session.Redact` / `Session.Restore` | Reversible tokens (`<CPF_k7q2xm9pb3>`) and their restoration |
 | `Session.RestoreWriter(w)` | Restores tokens split across writes in a model's answer, holding back at most 17 bytes |
 | `Redactor.NewSlogHandler(next)` | Redacts `log/slog` records |
-| `WithPolicy`, `WithEntities`, `WithMaxSessionValues` | Options for `New`: policy, entities and session capacity |
+| `WithPolicy`, `WithEntities`, `WithSessionCapacity` | Options for `New`: policy, entities and session capacity |
 
 - `RestoreWriter` is about **restoring output**: redaction takes whole strings, and redacting a stream of input
   is not implemented.
@@ -208,7 +208,7 @@ Guarantees you can rely on (covered by tests, fuzzing or both, except the linear
   other sessions, forged or modified tokens, and token-like text that reached the session as input before it issued
   that token are left verbatim.
 - **Bounded work.** Detection is a linear scan plus a sort of the matches; streaming restoration holds at most
-  17 bytes; sessions have a capacity (`WithMaxSessionValues`, default 10,000) and store copies of values, never
+  17 bytes; sessions have a capacity (`WithSessionCapacity`, default 10,000) and store copies of values, never
   the inputs they came from.
 - **No values in diagnostics.** Errors, `Match`, `Session` and `RestoreWriter` print entities, offsets and
   counts, never values.

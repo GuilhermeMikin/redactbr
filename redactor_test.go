@@ -440,7 +440,7 @@ func TestNewRejectsInvalidConfiguration(t *testing.T) {
 		{"no entities", []redactbr.Option{redactbr.WithEntities()}},
 		{"unknown entity", []redactbr.Option{redactbr.WithEntities(redactbr.CPF, "PHONE")}},
 		{"unknown policy", []redactbr.Option{redactbr.WithPolicy(redactbr.Policy(7))}},
-		{"zero session capacity", []redactbr.Option{redactbr.WithMaxSessionValues(0)}},
+		{"zero session capacity", []redactbr.Option{redactbr.WithSessionCapacity(0)}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
